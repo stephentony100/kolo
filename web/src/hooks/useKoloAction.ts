@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConfig } from "wagmi";
-import { waitForCallsStatus } from "wagmi/actions";
+import { getCallsStatus, waitForCallsStatus } from "wagmi/actions";
 import type { TransactionReceipt } from "viem";
 import { useKoloWrite } from "./useKoloWrite";
 import type { KoloCall } from "@/lib/calls";
@@ -25,8 +25,26 @@ export function useKoloAction() {
       try {
         const { id } = await write(calls);
         setState("pending");
-        const status = await waitForCallsStatus(config, { id, timeout: 120_000 });
+        let status = await waitForCallsStatus(config, { id, timeout: 120_000 });
+        // Wallets that send steps one by one can report "done" once the first step is mined. Wait until every
+        // step has a receipt before judging the result (atomic wallets return one receipt for the whole batch).
+        for (let i = 0; status.atomic === false && (status.receipts?.length ?? 0) < calls.length && i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 1_000));
+          status = await getCallsStatus(config, { id });
+        }
         if (status.status !== "success") throw new Error("The transaction did not go through. Nothing was charged.");
+        // Wallets that can't batch send each step on its own, so one step can fail after earlier ones landed.
+        // Never report that as success.
+        const receipts = (status.receipts ?? []) as unknown as readonly { status: string | number }[];
+        const failed = receipts.filter((r) => r.status !== "success" && r.status !== "0x1" && r.status !== 1).length;
+        if (failed > 0) {
+          await qc.invalidateQueries();
+          throw new Error(
+            receipts.length > 1 && failed < receipts.length
+              ? "Part of this didn't go through. Nothing was lost; check the screen and try the missing step again."
+              : "The transaction did not go through. Nothing was charged.",
+          );
+        }
         setState("done");
         await qc.invalidateQueries();
         return (status.receipts ?? []) as unknown as readonly TransactionReceipt[];
