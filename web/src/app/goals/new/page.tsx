@@ -6,7 +6,7 @@ import { usePublicClient } from "wagmi";
 import { decodeEventLog, encodeFunctionData } from "viem";
 import { koloVaultAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
-import { Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
 import { StockPicker, equalWeights } from "@/components/StockPicker";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
@@ -163,11 +163,11 @@ export default function NewGoalPage() {
           {!useLock && <Notice tone="warn">Your savings are bought as tokenized stocks. Their value can go down as well as up.</Notice>}
           {action.error && <Notice tone="error">{action.error}</Notice>}
         </div>
-        <div className="mt-6">
+        <ActionBar withNav>
           <Button onClick={create} busy={action.busy}>
             {action.state === "pending" ? "Creating goal" : "Create goal"}
           </Button>
-        </div>
+        </ActionBar>
       </AppShell>
     );
 

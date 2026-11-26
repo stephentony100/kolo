@@ -26,6 +26,8 @@ async function tick() {
   if (n) log("index", `${n} new events, at block ${state.lastBlock}`);
   await runCircles(state, outbox, now);
   await runAutosaves(state, outbox, now);
+  // Index again so a payout made in this tick is in this week's recap.
+  await syncIndex(state, outbox, now);
   await runRecaps(state, outbox, now);
   await flush(state, outbox, now);
   state.lastTick = now;

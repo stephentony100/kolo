@@ -13,7 +13,8 @@ const LIVE_WINDOW_S = 6 * 3600;
  * cap eth_getLogs ranges), updates the index + stats and queues event-driven notifications.
  */
 export async function syncIndex(state: State, outbox: Outbox, now: number): Promise<number> {
-  const head = await publicClient.getBlockNumber();
+  // cacheTime 0: viem caches the block number for a few seconds, which would hide blocks mined earlier in this tick.
+  const head = await publicClient.getBlockNumber({ cacheTime: 0 });
   let from = BigInt(state.lastBlock) + 1n;
   let processed = 0;
   while (from <= head) {

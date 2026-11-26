@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { decodeEventLog, encodeFunctionData } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
-import { Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
 import { StockPicker, equalWeights } from "@/components/StockPicker";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
@@ -138,11 +138,11 @@ export default function NewCirclePage() {
           )}
           {action.error && <Notice tone="error">{action.error}</Notice>}
         </div>
-        <div className="mt-6">
+        <ActionBar withNav>
           <Button onClick={create} busy={action.busy}>
             {action.state === "pending" ? "Creating circle" : "Create circle"}
           </Button>
-        </div>
+        </ActionBar>
       </AppShell>
     );
 
