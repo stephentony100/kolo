@@ -118,3 +118,17 @@
 **Post idea:** "Found it by actually using it: every goal deposit on Kolo was failing because Aero's fee hook needs ~4% more gas when mined than when simulated, and wallets trust the simulation. One line in the contract (a gas floor before each swap) makes every wallet's estimate right, at zero extra cost to users. Test your money paths in a real browser, not just in unit tests. #BuildOnBase"
 
 **Next:** mainnet beta with $50/$2,000 caps, once the deploy prerequisites are in place.
+
+## 2026-11-26 (cont.) — Day 2: hardening before mainnet
+
+**Done:**
+- An independent security review of the contracts found nothing Critical or High, and no way to take or redirect anyone's money. Two Medium issues and two cheap Lows are fixed, each with a regression test:
+  - Anyone could block all new circles by creating empty ones. Cap space is now reserved per member as they join, every member pays a deposit, and stale unstarted circles can be cleared after 14 days.
+  - If a stock could never be bought again, a circle's money would be stuck forever. New escape hatch: after 14 days stuck, the circle ends, pots are paid in USDC and deposits come back.
+  - Deadlines are now Mon–Wed, so missed-payment cover never waits out a weekend.
+  - Editing an autosave can no longer make it run twice in one period.
+- A real deploy caught that the circles contract had grown past Ethereum's 24 KB contract size limit. Switched the compiler to `via_ir` (22.6 KB now) and added a test so it can't slip again.
+- Testing on the fork caught a join stuck forever on wallets that can't batch. "Join" was sent before its "approve" had landed, so its gas estimate failed. The app now sends those steps one at a time.
+- README for judges. The agent now alerts an operator when it's low on gas, failing, or stuck, and `/health` returns 503 so the host restarts it.
+
+**Post idea:** "Before Kolo touches real money: an independent review of our contracts (no critical or high issues), 4 fixes with regression tests, an escape hatch so no circle's money can ever be stuck, and an agent that calls for help when it's low on gas. Building a savings app means planning for the bad day. #BuildOnBase"
