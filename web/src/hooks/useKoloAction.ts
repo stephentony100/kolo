@@ -23,8 +23,24 @@ export function useKoloAction() {
       setError(null);
       setState("confirming");
       try {
-        const { id } = await write(calls);
+        const result = await write(calls);
         setState("pending");
+        if ("receipts" in result) {
+          // sent step by step: every receipt is already in
+          const failed = result.receipts.filter((r) => r.status !== "success").length;
+          if (failed > 0 || result.receipts.length < calls.length) {
+            await qc.invalidateQueries();
+            throw new Error(
+              result.receipts.length > 1
+                ? "Part of this didn't go through. Nothing was lost; check the screen and try the missing step again."
+                : "The transaction did not go through. Nothing was charged.",
+            );
+          }
+          setState("done");
+          await qc.invalidateQueries();
+          return result.receipts;
+        }
+        const { id } = result;
         let status = await waitForCallsStatus(config, { id, timeout: 120_000 });
         // Wallets that send steps one by one can report "done" once the first step is mined. Wait until every
         // step has a receipt before judging the result (atomic wallets return one receipt for the whole batch).
