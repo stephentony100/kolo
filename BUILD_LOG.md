@@ -102,3 +102,19 @@
 **Not yet verified:** a user's own wallet sending a vault deposit. That swap goes through Aero's fee hook, which reverted the agent's swaps on the bare gas estimate. Next step: check it on the fork, then on mainnet with $1.
 
 **Post idea:** "Kolo now has goals: 'save toward 0.25 of an NVDA share', autosave $5 a week, or lock it for a year. Same rule as the circles: every buy is checked against Coinbase's reference price for the tokenized stock on @base, and if the market's closed we wait instead of overpaying."
+
+## 2026-11-26 (cont.) — Day 2: end to end
+
+**Goal:** a product someone can test from sign-up to payout without me in the loop.
+
+**Done:**
+- Ran the goals flow in a browser. It found the biggest bug of the day: **every goal deposit from a user's own wallet reverted.** Aero's fee hook needs more gas when a swap is actually mined than when it's simulated, and wallets size gas from the simulation (711k estimated, ~740k needed). The contracts now require 750k of gas before each swap. Every wallet's estimate then comes out big enough, and users still pay only for what's used (617k).
+- The app no longer says "Added" when only the approval landed, and no longer says "US market closed" while prices are still loading.
+- `pnpm demo`: one command forks Base, deploys, funds four test accounts, and starts the app and the agent. TESTING.md walks through everything.
+- Ran the TESTING.md circle walkthrough end to end: three rounds, a missed payment covered by the deposit, and the circle closing on its own.
+- New Account page: collect stuck payouts, remove leftover approvals, sign out. Also friendly 404 and error screens.
+- DEPLOY.md and `scripts/mainnet-env.mjs` for going live.
+
+**Post idea:** "Found it by actually using it: every goal deposit on Kolo was failing because Aero's fee hook needs ~4% more gas when mined than when simulated, and wallets trust the simulation. One line in the contract (a gas floor before each swap) makes every wallet's estimate right, at zero extra cost to users. Test your money paths in a real browser, not just in unit tests. #BuildOnBase"
+
+**Next:** mainnet beta with $50/$2,000 caps, once the deploy prerequisites are in place.
