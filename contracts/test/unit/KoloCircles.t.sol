@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {KoloTestBase} from "../utils/KoloTestBase.sol";
 import {KoloBase} from "../../src/KoloBase.sol";
 import {KoloCircles} from "../../src/KoloCircles.sol";
+import {KoloVault} from "../../src/KoloVault.sol";
 
 contract KoloCirclesTest is KoloTestBase {
     KoloCircles internal circles;
@@ -144,7 +145,7 @@ contract KoloCirclesTest is KoloTestBase {
         vm.expectRevert(KoloCircles.BadParams.selector);
         circles.createCircle(p);
 
-        p = _params(21, 0);
+        p = _params(21, 1);
         vm.expectRevert(KoloCircles.BadParams.selector);
         circles.createCircle(p);
 
@@ -171,16 +172,22 @@ contract KoloCirclesTest is KoloTestBase {
         assertEq(circles.circleName(id), "Office ajo");
     }
 
-    function test_create_globalCap() public {
-        // each circle commits 5 * $5 * 2 = $50; $2,000 / $50 = 40 circles
-        for (uint256 i; i < 40; i++) {
+    function test_globalCap_enforcedOnJoin() public {
+        // each member reserves $5 * (1 + 1 deposit round) = $10 as they join; $2,000 / $10 = 200 joins
+        usdc.mint(alice, 1_000e6);
+        for (uint256 i; i < 200; i++) {
             vm.prank(alice);
-            circles.createCircle(_params(5, 1));
+            circles.createCircle(_params(5, 1)); // organizer joins: reserves $10
         }
         assertEq(circles.totalCommitted(), 2_000e6);
         vm.prank(bob);
         vm.expectRevert(KoloBase.CapExceeded.selector);
-        circles.createCircle(_params(5, 1));
+        circles.join(1);
+        // an empty circle can still be created; it reserves nothing until people join
+        KoloCircles.CreateParams memory p = _params(5, 1);
+        p.organizerJoins = false;
+        vm.prank(bob);
+        circles.createCircle(p);
     }
 
     function test_join_pullsDepositAndTracksMembers() public {
@@ -223,7 +230,7 @@ contract KoloCirclesTest is KoloTestBase {
 
     function test_setPayoutOrder() public {
         vm.prank(alice);
-        uint256 id = circles.createCircle(_params(3, 0));
+        uint256 id = circles.createCircle(_params(3, 1));
         vm.prank(bob);
         circles.join(id);
         vm.prank(carol);
@@ -261,9 +268,9 @@ contract KoloCirclesTest is KoloTestBase {
 
     // ------------------------------------------------------------------ start / deadlines
 
-    function test_start_deadlineMustBeMonToThu() public {
+    function test_start_deadlineMustBeMonToWed() public {
         vm.prank(alice);
-        uint256 id = circles.createCircle(_params(3, 0));
+        uint256 id = circles.createCircle(_params(3, 1));
         vm.prank(bob);
         circles.join(id);
 
@@ -292,7 +299,7 @@ contract KoloCirclesTest is KoloTestBase {
 
     function test_start_needsTwoMembers() public {
         vm.prank(alice);
-        uint256 id = circles.createCircle(_params(3, 0));
+        uint256 id = circles.createCircle(_params(3, 1));
         vm.prank(alice);
         vm.expectRevert(KoloCircles.BadParams.selector);
         circles.start(id, MONDAY);
@@ -426,7 +433,7 @@ contract KoloCirclesTest is KoloTestBase {
     }
 
     function test_execute_zeroPotNeedsNoOracle() public {
-        uint256 id = _threeMemberCircle(0);
+        uint256 id = _threeMemberCircle(1);
         vm.warp(MONDAY + 3 days); // stale feeds, nobody paid
         vm.prank(executor);
         circles.executeRound(id, 0, new uint256[](2));
@@ -474,18 +481,16 @@ contract KoloCirclesTest is KoloTestBase {
     }
 
     function test_defaultBeforePayout_heldThenReleasedOnCatchUp() public {
-        uint256 id = _threeMemberCircle(0); // no security deposit
-        // round 0: carol misses
-        _pay(id, 0, alice);
-        _pay(id, 0, bob);
-        _execute(id, 0);
-        _finalize(id, 0);
+        uint256 id = _threeMemberCircle(1);
+        // carol misses rounds 0 and 1: her deposit covers round 0, then she owes round 1
+        for (uint8 r; r < 2; r++) {
+            _pay(id, r, alice);
+            _pay(id, r, bob);
+            _execute(id, r);
+            _finalize(id, r);
+        }
         assertEq(circles.getMember(id, carol).owed, 1);
-
-        // round 1: everyone pays
-        _payAll(id, 1);
-        _execute(id, 1);
-        _finalize(id, 1);
+        assertEq(circles.getMember(id, carol).deposit, 0);
 
         // round 2 is carol's: she is behind, so her payout is bought and held
         _payAll(id, 2);
@@ -495,30 +500,31 @@ contract KoloCirclesTest is KoloTestBase {
         assertGt(circles.heldOf(id, carol, 1), 0);
         _assertAccounting();
 
-        // carol catches up round 0 -> held payout released in the same tx
+        // carol catches up round 1 -> held payout released in the same tx
         uint256 held0 = circles.heldOf(id, carol, 0);
-        _pay(id, 0, carol);
+        _pay(id, 1, carol);
         assertEq(circles.getMember(id, carol).owed, 0);
         assertEq(nvda.balanceOf(carol), held0);
         assertEq(circles.heldOf(id, carol, 0), 0);
 
-        // her catch-up USDC belongs to round 0's recipient (alice): settled by the executor
-        uint256 aliceBefore = _stockValue(alice);
+        // her catch-up USDC belongs to round 1's recipient (bob): settled by the executor
+        uint256 bobBefore = _stockValue(bob);
         vm.warp(block.timestamp + 1);
         _refreshFeeds();
         uint256[] memory mo5 = _minOuts(C);
         vm.prank(executor);
-        circles.settleRound(id, 0, mo5);
-        assertApproxEqRel(_stockValue(alice) - aliceBefore, C, 0.004e18);
-        assertEq(circles.getMember(id, carol).missed, 1, "missed history kept");
+        circles.settleRound(id, 1, mo5);
+        assertApproxEqRel(_stockValue(bob) - bobBefore, C, 0.004e18);
+        assertEq(circles.getMember(id, carol).missed, 2, "missed history kept");
         _assertAccounting();
     }
 
-    function test_defaultAfterPayout_noDeposit() public {
-        uint256 id = _threeMemberCircle(0);
+    function test_defaultAfterPayout_depositThenOwed() public {
+        uint256 id = _threeMemberCircle(1);
         _payAll(id, 0);
         _execute(id, 0); // alice paid out
         _finalize(id, 0);
+        // alice stops paying: her deposit covers round 1, then she owes round 2
         for (uint8 r = 1; r < 3; r++) {
             _pay(id, r, bob);
             _pay(id, r, carol);
@@ -527,7 +533,8 @@ contract KoloCirclesTest is KoloTestBase {
         }
         KoloCircles.Member memory a = circles.getMember(id, alice);
         assertEq(a.missed, 2);
-        assertEq(a.owed, 2);
+        assertEq(a.owed, 1);
+        assertEq(a.deposit, 0);
         vm.warp(circles.deadline(id, 2) + circles.GRACE_PERIOD() + circles.CLOSE_DELAY());
         circles.closeCircle(id);
         assertEq(usdc.balanceOf(address(circles)), 0);
@@ -551,15 +558,14 @@ contract KoloCirclesTest is KoloTestBase {
     }
 
     function test_endRedistribution_toCompliantMembers() public {
-        uint256 id = _threeMemberCircle(0);
-        _payAll(id, 0);
-        _execute(id, 0);
-        _finalize(id, 0);
-        // carol (round 2 recipient) defaults on round 1 and never catches up
-        _pay(id, 1, alice);
-        _pay(id, 1, bob);
-        _execute(id, 1);
-        _finalize(id, 1);
+        uint256 id = _threeMemberCircle(1);
+        // carol (round 2 recipient) misses rounds 0 and 1 and never catches up
+        for (uint8 r; r < 2; r++) {
+            _pay(id, r, alice);
+            _pay(id, r, bob);
+            _execute(id, r);
+            _finalize(id, r);
+        }
         _payAll(id, 2);
         _execute(id, 2); // held for carol
         _finalize(id, 2);
@@ -581,14 +587,13 @@ contract KoloCirclesTest is KoloTestBase {
     }
 
     function test_close_requiresSettledPending() public {
-        uint256 id = _threeMemberCircle(0);
-        _payAll(id, 0);
-        _execute(id, 0);
-        _finalize(id, 0);
-        _pay(id, 1, alice);
-        _pay(id, 1, bob);
-        _execute(id, 1);
-        _finalize(id, 1);
+        uint256 id = _threeMemberCircle(1);
+        for (uint8 r; r < 2; r++) {
+            _pay(id, r, alice);
+            _pay(id, r, bob);
+            _execute(id, r);
+            _finalize(id, r);
+        }
         _payAll(id, 2);
         _execute(id, 2);
         _finalize(id, 2);
@@ -603,6 +608,136 @@ contract KoloCirclesTest is KoloTestBase {
         circles.settleRound(id, 1, mo6);
         circles.closeCircle(id);
         _assertAccounting();
+    }
+
+    /// Foundry tests do not enforce EIP-170, but mainnet does: a contract over 24,576 bytes cannot be deployed.
+    function test_deployable_underCodeSizeLimit() public {
+        assertLt(address(circles).code.length, 24_576, "KoloCircles too big to deploy");
+        KoloVault v = new KoloVault(_config(), _stocks());
+        assertLt(address(v).code.length, 24_576, "KoloVault too big to deploy");
+    }
+
+    // ------------------------------------------------------------------ security review regressions
+
+    /// M1: creating circles costs nothing, so it must not reserve global cap space.
+    function test_M1_emptyCirclesReserveNothing() public {
+        KoloCircles.CreateParams memory p = _params(5, 1);
+        p.organizerJoins = false;
+        vm.startPrank(stranger);
+        for (uint256 i; i < 50; i++) {
+            circles.createCircle(p); // 50 x $50 would have blocked the $2,000 global cap
+        }
+        vm.stopPrank();
+        assertEq(circles.totalCommitted(), 0);
+        _threeMemberCircle(1); // real users can still create and join
+        assertEq(circles.totalCommitted(), 3 * 2 * C);
+    }
+
+    /// M1: each join reserves (1 + depositRounds) x contribution; leaving releases it.
+    function test_M1_capReservedPerJoinAndReleasedOnLeave() public {
+        vm.prank(alice);
+        uint256 id = circles.createCircle(_params(5, 1));
+        assertEq(circles.totalCommitted(), 2 * C, "organizer joined");
+        vm.prank(bob);
+        circles.join(id);
+        assertEq(circles.totalCommitted(), 4 * C);
+        vm.prank(bob);
+        circles.leave(id);
+        assertEq(circles.totalCommitted(), 2 * C);
+        _assertAccounting();
+    }
+
+    /// M1 / L4: joining always puts a deposit down.
+    function test_M1_depositRequired() public {
+        vm.prank(alice);
+        vm.expectRevert(KoloCircles.BadParams.selector);
+        circles.createCircle(_params(3, 0));
+    }
+
+    /// M1: an unstarted circle can be cleared by anyone after OPEN_TIMEOUT, refunding deposits.
+    function test_M1_anyoneCanCancelStaleOpenCircle() public {
+        vm.prank(alice);
+        uint256 id = circles.createCircle(_params(3, 1));
+        vm.prank(bob);
+        circles.join(id);
+        uint256 bobBefore = usdc.balanceOf(bob);
+        uint256 timeout = circles.OPEN_TIMEOUT();
+
+        vm.prank(stranger);
+        vm.expectRevert(KoloCircles.NotOrganizer.selector);
+        circles.cancel(id);
+
+        vm.warp(block.timestamp + timeout);
+        vm.prank(stranger);
+        circles.cancel(id);
+        assertEq(usdc.balanceOf(bob) - bobBefore, C, "deposit refunded");
+        assertEq(circles.totalCommitted(), 0);
+        _assertAccounting();
+    }
+
+    /// M2: a basket stock that can never be bought again must not trap pots and deposits forever.
+    function test_M2_abandonWhenBasketCannotBeBought() public {
+        uint256 id = _threeMemberCircle(1);
+        _payAll(id, 0);
+        registry.setPaused(address(aapl), true); // never lifted
+        _warpTo(MONDAY);
+        uint256[] memory m = _minOuts(3 * C);
+        vm.prank(executor);
+        vm.expectRevert(abi.encodeWithSelector(KoloBase.OraclePaused.selector, address(aapl)));
+        circles.executeRound(id, 0, m);
+
+        uint256 stuckAt = MONDAY + circles.GRACE_PERIOD() + circles.ABANDON_DELAY();
+        // not yet: the executor keeps trying for ABANDON_DELAY after the grace period
+        _warpTo(stuckAt - 1);
+        vm.expectRevert(KoloCircles.NotStuck.selector);
+        circles.abandonCircle(id);
+
+        _warpTo(stuckAt);
+        uint256 aliceBefore = usdc.balanceOf(alice);
+        uint256 bobBefore = usdc.balanceOf(bob);
+        vm.prank(stranger);
+        circles.abandonCircle(id);
+        // round 0 pot to its recipient (alice) in USDC, plus her deposit; bob gets his deposit back
+        assertEq(usdc.balanceOf(alice) - aliceBefore, 3 * C + C);
+        assertEq(usdc.balanceOf(bob) - bobBefore, C);
+        assertEq(uint256(circles.getCircle(id).status), uint256(KoloCircles.Status.ABANDONED));
+        assertEq(usdc.balanceOf(address(circles)), 0);
+        assertEq(circles.totalCommitted(), 0);
+        _assertAccounting();
+    }
+
+    /// M2: a late catch-up payment on an old round must not make a healthy circle abandonable on the spot.
+    function test_M2_latePaymentDoesNotEnableAbandon() public {
+        uint256 id = _threeMemberCircle(1);
+        _payAll(id, 0);
+        _execute(id, 0);
+        _finalize(id, 0);
+        // carol misses rounds 1 and 2 (deposit covers 1, she owes 2)
+        _pay(id, 1, alice);
+        _pay(id, 1, bob);
+        _execute(id, 1);
+        _finalize(id, 1);
+        _pay(id, 2, alice);
+        _pay(id, 2, bob);
+        _execute(id, 2);
+        _finalize(id, 2);
+        assertEq(circles.getMember(id, carol).owed, 1);
+        // weeks later carol catches up round 2: pending on an old, finalized round
+        _warpTo(circles.deadline(id, 2) + circles.GRACE_PERIOD() + circles.ABANDON_DELAY() + 1 days);
+        _pay(id, 2, carol);
+        vm.expectRevert(KoloCircles.NotStuck.selector);
+        circles.abandonCircle(id);
+    }
+
+    /// L1: deadlines are Mon-Wed so the finalize 48h later never lands on a weekend.
+    function test_L1_thursdayDeadlineRejected() public {
+        vm.prank(alice);
+        uint256 id = circles.createCircle(_params(3, 1));
+        vm.prank(bob);
+        circles.join(id);
+        vm.prank(alice);
+        vm.expectRevert(KoloCircles.BadDeadline.selector);
+        circles.start(id, uint40(T0 + 7 days)); // the following Thursday
     }
 
     // ------------------------------------------------------------------ pause / safety

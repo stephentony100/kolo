@@ -219,7 +219,9 @@ function CircleCard({ id }: { id: bigint }) {
           : "All rounds paid out"
         : circle.status === STATUS.CLOSED
           ? "Finished"
-          : "Cancelled";
+          : circle.status === STATUS.ABANDONED
+            ? "Ended early, paid out in USDC"
+            : "Cancelled";
   const dueSoon =
     circle.status === STATUS.ACTIVE &&
     circle.firstDeadline + circle.nextRound * circle.period - now < 2 * 86400 &&

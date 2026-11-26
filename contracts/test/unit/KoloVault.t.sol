@@ -200,6 +200,19 @@ contract KoloVaultTest is KoloTestBase {
         _assertAccounting();
     }
 
+    /// L2: editing an autosave right after a pull must not allow a second pull in the same period.
+    function test_L2_editingAutosaveKeepsNextDue() public {
+        uint256 id = _goal(alice, 0);
+        _setAutosave(id, 5e6, 7 days);
+        uint256[] memory m = _mins(5e6);
+        vm.prank(executor);
+        vault.autosaveDeposit(id, m);
+        _setAutosave(id, 5e6, 7 days); // the owner edits it ("Change" in the app)
+        vm.prank(executor);
+        vm.expectRevert(KoloVault.AutosaveNotDue.selector);
+        vault.autosaveDeposit(id, m);
+    }
+
     function test_autosave_noBurstAfterLongGap() public {
         uint256 id = _goal(alice, 0);
         _setAutosave(id, 5e6, 7 days);

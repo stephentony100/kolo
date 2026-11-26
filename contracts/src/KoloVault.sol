@@ -128,6 +128,9 @@ contract KoloVault is KoloBase {
         if (g.closed) revert GoalClosed();
         if (amount == 0 || period < MIN_AUTOSAVE_PERIOD) revert BadAmount();
         uint40 due = firstDueAt < block.timestamp ? uint40(block.timestamp) : firstDueAt;
+        // Editing an existing autosave never moves its next pull earlier, so it can't run twice in one period.
+        uint40 existing = _autosave[id].nextDueAt;
+        if (_autosave[id].amount != 0 && existing > due) due = existing;
         _autosave[id] = Autosave({amount: amount, period: period, nextDueAt: due, active: true});
         emit AutosaveSet(id, amount, period, due);
     }

@@ -18,13 +18,18 @@ import {KoloBase} from "./KoloBase.sol";
 ///     finalizeRound(r)  at deadline(r) + 48h grace  unpaid members: missed++, deposit covers or owed++
 ///     settleRound(r)    any time later              late/catch-up USDC for r -> basket -> recipient of r
 ///   closeCircle  at deadline(last) + 48h + 7d       defaulters' held stock -> compliant members; deposits refunded
+///   abandonCircle  a round stuck 14d past its grace   escape hatch when the basket can't be bought (frozen feed,
+///                                                    delisted token): pots paid in USDC, deposits refunded
+///
+/// Cap accounting: a circle reserves room under the global cap per member as they join (each join pays a real
+/// deposit), so empty circles reserve nothing. Unstarted circles can be cancelled by anyone after 14 days.
 ///
 /// Missed-payment rules (MVP):
 ///   - A member who is behind (owed > 0) cannot receive their payout; it is bought into stock and held.
 ///     Held stock is released as soon as they catch up.
 ///   - At close, stock still held for members who never caught up is split equally among compliant members.
-///   - Optional security deposit (depositRounds x contribution) covers missed rounds after the grace period
-///     and is refunded at close if unused.
+///   - Security deposit (depositRounds x contribution, at least one round) covers missed rounds after the
+///     grace period and is refunded at close if unused.
 contract KoloCircles is KoloBase {
     using SafeERC20 for IERC20;
 
@@ -35,7 +40,8 @@ contract KoloCircles is KoloBase {
         OPEN,
         ACTIVE,
         CLOSED,
-        CANCELLED
+        CANCELLED,
+        ABANDONED
     }
 
     struct Circle {
@@ -83,6 +89,12 @@ contract KoloCircles is KoloBase {
 
     uint256 public constant MAX_MEMBERS = 20;
     uint256 public constant MAX_DEPOSIT_ROUNDS = 3;
+    /// Every member puts real money down to join, so reserving cap space is never free (review finding M1).
+    uint256 public constant MIN_DEPOSIT_ROUNDS = 1;
+    /// An unstarted circle can be cancelled by anyone after this, releasing its cap space and refunding deposits.
+    uint256 public constant OPEN_TIMEOUT = 14 days;
+    /// A round unfinished this long after its grace period lets anyone end the circle (review finding M2).
+    uint256 public constant ABANDON_DELAY = 14 days;
     uint256 public constant MIN_PERIOD = 7 days;
     uint256 public constant MAX_PERIOD = 35 days;
     uint256 public constant GRACE_PERIOD = 48 hours;
@@ -101,6 +113,7 @@ contract KoloCircles is KoloBase {
 
     mapping(uint256 id => Circle) internal _circles;
     mapping(uint256 id => string) public circleName;
+    mapping(uint256 id => uint40) public createdAt;
     mapping(uint256 id => uint8[]) internal _basketIdx;
     mapping(uint256 id => uint16[]) internal _basketW;
     mapping(uint256 id => address[]) internal _members;
@@ -138,6 +151,8 @@ contract KoloCircles is KoloBase {
     event Redistributed(uint256 indexed id, uint256 indexed stockIdx, uint256 amount, uint256 recipients);
     event DepositRefunded(uint256 indexed id, address indexed member, uint256 amount);
     event CircleClosed(uint256 indexed id, uint256 compliantMembers);
+    event CircleAbandoned(uint256 indexed id, uint256 stuckRound);
+    event RoundPaidInUsdc(uint256 indexed id, uint256 indexed round, address indexed recipient, uint256 amount);
     event Credited(address indexed account, address indexed token, uint256 amount);
     event Claimed(address indexed account, address indexed token, uint256 amount);
 
@@ -159,6 +174,7 @@ contract KoloCircles is KoloBase {
     error NothingToSettle();
     error PendingNotSettled();
     error NothingToClaim();
+    error NotStuck();
 
     constructor(Config memory c, StockConfig[] memory stocks_) KoloBase(c, stocks_) {}
 
@@ -169,12 +185,13 @@ contract KoloCircles is KoloBase {
         if (
             p.contribution < 10 ** usdcDecimals || p.period % 7 days != 0 || p.period < MIN_PERIOD
                 || p.period > MAX_PERIOD || p.maxMembers < 2 || p.maxMembers > MAX_MEMBERS
-                || p.depositRounds > MAX_DEPOSIT_ROUNDS || bytes(p.name).length == 0 || bytes(p.name).length > 48
+                || p.depositRounds < MIN_DEPOSIT_ROUNDS || p.depositRounds > MAX_DEPOSIT_ROUNDS
+                || bytes(p.name).length == 0 || bytes(p.name).length > 48
         ) revert BadParams();
         _validateBasket(p.stockIdx, p.weightsBps);
 
-        uint256 capacity = _capacity(p.maxMembers, p.contribution, p.depositRounds);
-        if (capacity > perCap || totalCommitted + capacity > globalCap) revert CapExceeded();
+        // The size limit is checked now; global cap space is reserved per member in _join.
+        if (_capacity(p.maxMembers, p.contribution, p.depositRounds) > perCap) revert CapExceeded();
 
         id = ++circleCount;
         Circle storage c = _circles[id];
@@ -184,8 +201,7 @@ contract KoloCircles is KoloBase {
         c.maxMembers = p.maxMembers;
         c.depositRounds = p.depositRounds;
         c.status = Status.OPEN;
-        c.capacity = capacity;
-        totalCommitted += capacity;
+        createdAt[id] = uint40(block.timestamp);
         _basketIdx[id] = p.stockIdx;
         _basketW[id] = p.weightsBps; // basket snapshot: never changes for this circle
         circleName[id] = p.name;
@@ -213,6 +229,9 @@ contract KoloCircles is KoloBase {
         _removeFrom(_members[id], msg.sender, false);
         _removeFrom(_order[id], msg.sender, true);
         c.memberCount--;
+        uint256 reserved = _capacity(1, c.contribution, c.depositRounds);
+        c.capacity -= reserved;
+        totalCommitted -= reserved;
         _releaseUsdc(c, refund);
         _pushOrCredit(address(usdc), msg.sender, refund);
         emit MemberLeft(id, msg.sender, refund);
@@ -233,8 +252,9 @@ contract KoloCircles is KoloBase {
         emit PayoutOrderSet(id, order);
     }
 
-    /// @notice Locks membership and payout order. `firstDeadline` must fall Mon–Thu (UTC); the period is a
-    ///         whole number of weeks, so every later deadline lands on the same weekday.
+    /// @notice Locks membership and payout order. `firstDeadline` must fall Mon–Wed (UTC); the period is a
+    ///         whole number of weeks, so every later deadline lands on the same weekday, and the 48h-later
+    ///         finalize lands Wed–Fri while prices are still fresh (review finding L1).
     function start(uint256 id, uint40 firstDeadline) external {
         Circle storage c = _circles[id];
         if (msg.sender != c.organizer) revert NotOrganizer();
@@ -242,7 +262,7 @@ contract KoloCircles is KoloBase {
         if (c.memberCount < 2) revert BadParams();
         if (
             firstDeadline < block.timestamp + MIN_LEAD || firstDeadline > block.timestamp + c.period + 7 days
-                || !_isMonToThu(firstDeadline)
+                || !_isMonToWed(firstDeadline)
         ) revert BadDeadline();
 
         c.firstDeadline = firstDeadline;
@@ -254,11 +274,14 @@ contract KoloCircles is KoloBase {
         emit CircleStarted(id, firstDeadline, c.rounds);
     }
 
-    /// @notice Organizer can cancel before start; every deposit is refunded.
+    /// @notice Organizer can cancel before start; anyone can once it has sat unstarted for OPEN_TIMEOUT.
+    ///         Every deposit is refunded and the circle's cap space is released.
     function cancel(uint256 id) external nonReentrant {
         Circle storage c = _circles[id];
-        if (msg.sender != c.organizer) revert NotOrganizer();
         if (c.status != Status.OPEN) revert WrongStatus();
+        if (msg.sender != c.organizer && block.timestamp < uint256(createdAt[id]) + OPEN_TIMEOUT) {
+            revert NotOrganizer();
+        }
         c.status = Status.CANCELLED;
         totalCommitted -= c.capacity;
         c.capacity = 0;
@@ -381,6 +404,46 @@ contract KoloCircles is KoloBase {
         emit CircleClosed(id, compliant);
     }
 
+    /// @notice Escape hatch for a circle whose basket can no longer be bought (a stock's price feed frozen or
+    ///         paused for good, a token delisted, a pool far from NAV). Without it the circle could never close
+    ///         and deposits would never come back. Once any unfinished round is ABANDON_DELAY past the time it
+    ///         should have been done, anyone can end the circle:
+    ///           - each round's collected USDC goes to that round's recipient, in USDC; if the recipient is
+    ///             behind, it is shared among members who are up to date (as held stock is at close),
+    ///           - stock held for members who are behind is shared the same way,
+    ///           - remaining deposits are refunded.
+    ///         Normal execution always comes first: the executor keeps trying to buy for the whole delay.
+    function abandonCircle(uint256 id) external nonReentrant {
+        Circle storage c = _circles[id];
+        if (c.status != Status.ACTIVE) revert WrongStatus();
+        uint256 stuck = _stuckRound(id, c);
+        if (stuck == type(uint256).max) revert NotStuck();
+
+        c.status = Status.ABANDONED;
+        uint256 compliant = _countCompliant(id);
+        uint256 pool;
+        for (uint256 r; r < c.rounds; r++) {
+            Round storage rd = _rounds[id][r];
+            uint256 amount = rd.pending;
+            if (amount == 0) continue;
+            rd.pending = 0;
+            _releaseUsdc(c, amount);
+            address recipient = _order[id][r];
+            if (_member[id][recipient].owed > 0 && compliant > 0) {
+                pool += amount;
+            } else {
+                _pushOrCredit(address(usdc), recipient, amount);
+                emit RoundPaidInUsdc(id, r, recipient, amount);
+            }
+        }
+        if (pool > 0) _shareAmongCompliant(id, address(usdc), pool, compliant);
+        _redistributeHeld(id);
+        _refundDeposits(id, c);
+        totalCommitted -= c.capacity;
+        c.capacity = 0;
+        emit CircleAbandoned(id, stuck);
+    }
+
     /// @notice Withdraw anything that could not be pushed to you (e.g. you were temporarily blocked).
     function claim(address token) external nonReentrant {
         uint256 amount = claimable[msg.sender][token];
@@ -443,8 +506,13 @@ contract KoloCircles is KoloBase {
         if (m.isMember) revert AlreadyMember();
         if (c.memberCount >= c.maxMembers) revert CircleFull();
 
+        uint256 reserved = _capacity(1, c.contribution, c.depositRounds);
+        if (totalCommitted + reserved > globalCap) revert CapExceeded();
+        c.capacity += reserved;
+        totalCommitted += reserved;
+
         uint256 dep = uint256(c.depositRounds) * c.contribution;
-        if (dep > 0) usdc.safeTransferFrom(who, address(this), dep);
+        usdc.safeTransferFrom(who, address(this), dep);
         m.isMember = true;
         m.deposit = uint96(dep);
         c.memberCount++;
@@ -499,9 +567,7 @@ contract KoloCircles is KoloBase {
     ///      If nobody is compliant, each member gets their own held stock back.
     function _redistributeHeld(uint256 id) internal returns (uint256 compliant) {
         address[] memory ms = _members[id];
-        for (uint256 i; i < ms.length; i++) {
-            if (_member[id][ms[i]].owed == 0) compliant++;
-        }
+        compliant = _countCompliant(id);
         uint8[] memory idx = _basketIdx[id];
         for (uint256 k; k < idx.length; k++) {
             uint256 s = idx[k];
@@ -516,17 +582,30 @@ contract KoloCircles is KoloBase {
                 else pool += amt;
             }
             if (pool == 0) continue;
-            uint256 share = pool / compliant;
-            uint256 given;
-            uint256 seen;
-            for (uint256 i; i < ms.length; i++) {
-                if (_member[id][ms[i]].owed != 0) continue;
-                seen++;
-                uint256 amt = seen == compliant ? pool - given : share;
-                given += amt;
-                _pushOrCredit(token, ms[i], amt);
-            }
+            _shareAmongCompliant(id, token, pool, compliant);
             emit Redistributed(id, s, pool, compliant);
+        }
+    }
+
+    function _countCompliant(uint256 id) internal view returns (uint256 n) {
+        address[] storage ms = _members[id];
+        for (uint256 i; i < ms.length; i++) {
+            if (_member[id][ms[i]].owed == 0) n++;
+        }
+    }
+
+    /// @dev Equal split among members who are up to date; rounding dust goes to the last one.
+    function _shareAmongCompliant(uint256 id, address token, uint256 pool, uint256 compliant) internal {
+        address[] memory ms = _members[id];
+        uint256 share = pool / compliant;
+        uint256 given;
+        uint256 seen;
+        for (uint256 i; i < ms.length; i++) {
+            if (_member[id][ms[i]].owed != 0) continue;
+            seen++;
+            uint256 amt = seen == compliant ? pool - given : share;
+            given += amt;
+            _pushOrCredit(token, ms[i], amt);
         }
     }
 
@@ -590,8 +669,22 @@ contract KoloCircles is KoloBase {
     }
 
     /// @dev 1970-01-01 was a Thursday. day 0 = Sunday ... 6 = Saturday.
-    function _isMonToThu(uint256 t) internal pure returns (bool) {
+    function _isMonToWed(uint256 t) internal pure returns (bool) {
         uint256 d = (t / 1 days + 4) % 7;
-        return d >= 1 && d <= 4;
+        return d >= 1 && d <= 3;
+    }
+
+    /// @dev First round that has been unfinished for ABANDON_DELAY past when it was due to be done, or max.
+    ///      Due: execute/finalize at deadline + grace; a late payment on a finalized round at max(that, paid time),
+    ///      so paying a late contribution can never make a healthy circle abandonable on the spot.
+    function _stuckRound(uint256 id, Circle storage c) internal view returns (uint256) {
+        for (uint256 r; r < c.rounds; r++) {
+            Round storage rd = _rounds[id][r];
+            if (rd.executed && rd.finalized && rd.pending == 0) continue;
+            uint256 due = _deadline(c, r) + GRACE_PERIOD;
+            if (rd.finalized && rd.lastPaidAt > due) due = rd.lastPaidAt;
+            if (block.timestamp >= due + ABANDON_DELAY) return r;
+        }
+        return type(uint256).max;
     }
 }

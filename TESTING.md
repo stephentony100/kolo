@@ -28,7 +28,7 @@ Ctrl+C in the terminal stops everything. Run `pnpm demo` again for a clean slate
 ## 2. A savings circle
 
 **As dev 0 (organizer)**
-- [ ] Home → **Start a circle**: name it, $5 a week, keep the security deposit, NVDA + AAPL → Review →
+- [ ] Home → **Start a circle**: name it, $5 a week, NVDA + AAPL (everyone pays a $5 deposit) → Review →
       **Create circle**. You land on the circle with "Your circle is ready".
 - [ ] The invite card shows the link (`/c/1`) and a WhatsApp button.
 
@@ -37,7 +37,7 @@ Ctrl+C in the terminal stops everything. Run `pnpm demo` again for a clean slate
       above the fold. One tap joins.
 
 **As dev 0**
-- [ ] Open the circle → set the payout order if you like → pick the first deadline → **Start circle with 3 people**.
+- [ ] Open the circle → set the payout order if you like → pick the first deadline (Mon–Wed only) → **Start circle with 3 people**.
 - [ ] Turn on reminders if your browser offers it (local push needs the agent running; it is).
 
 **Round 1: everyone pays**
@@ -99,5 +99,5 @@ Real money, tiny amounts. Use your phone.
 - [ ] Turn on reminders (iPhone: Add to Home Screen first) → withdraw the goal → the shares arrive in your
       account and a notification may follow.
 - [ ] With a friend: a $1 circle with 2 people, both pay, and the payout arrives at the first deadline
-      (deadlines are Mon–Thu evenings, so a weekend wait is normal).
+      (deadlines are Mon–Wed evenings).
 - [ ] On a Saturday evening, try adding money to a goal: it should say the US market is closed rather than fail.

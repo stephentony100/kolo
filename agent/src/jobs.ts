@@ -3,7 +3,7 @@ import { koloCirclesAbi, koloVaultAbi } from "../../shared/src/abis.ts";
 import { BASE_MAINNET } from "../../shared/src/addresses.ts";
 import { config } from "./config.ts";
 import { executorAddress, publicClient, walletClient } from "./chain.ts";
-import { decideCircle, dueReminders, type Action, type RoundSnap } from "./decide.ts";
+import { decideCircle, dueReminders, stuckRound, type Action, type RoundSnap } from "./decide.ts";
 import { basketMinOuts } from "./pricing.ts";
 import { usdc } from "./indexer.ts";
 import type { Outbox } from "./notify.ts";
@@ -44,7 +44,13 @@ export async function runCircles(state: State, outbox: Outbox, now: number) {
         publicClient.readContract({ ...C, functionName: "getRound", args: [id, BigInt(r)] }),
         publicClient.readContract({ ...C, functionName: "deadline", args: [id, BigInt(r)] }),
       ]);
-      rounds.push({ executed: rd.executed, finalized: rd.finalized, pending: rd.pending, deadline: Number(dl) });
+      rounds.push({
+        executed: rd.executed,
+        finalized: rd.finalized,
+        pending: rd.pending,
+        deadline: Number(dl),
+        lastPaidAt: Number(rd.lastPaidAt),
+      });
     }
     const snap = { status: Number(c.status), rounds: Number(c.rounds), nextRound: Number(c.nextRound) };
 
@@ -68,8 +74,19 @@ export async function runCircles(state: State, outbox: Outbox, now: number) {
     }
 
     const action = decideCircle(snap, rounds, now);
-    if (!action) continue;
-    await act(state, outbox, circle.id, circle.name, circle.members, c.contribution, action, rounds, now);
+    const done = action ? await act(state, outbox, circle.id, circle.name, circle.members, c.contribution, action, rounds, now) : false;
+    // Escape hatch: only when the normal step failed or had to wait, and a round has been stuck for 14 days
+    // past its grace period (e.g. a stock's price feed frozen for good). Pots go out in USDC, deposits back.
+    const stuck = stuckRound(snap, rounds, now);
+    if (!done && stuck !== null) {
+      try {
+        const { hash } = await send(config.circles, koloCirclesAbi, "abandonCircle", [id]);
+        log("circles", `abandoned circle ${circle.id}: round ${stuck + 1} stuck for 14 days (${hash})`);
+        delete state.waiting[`circle:${circle.id}:round:${stuck}`];
+      } catch (e) {
+        log("circles", `abandon circle ${circle.id}: error: ${(e as Error).message.split("\n")[0]}`);
+      }
+    }
   }
 }
 
@@ -83,7 +100,7 @@ async function act(
   action: Action,
   rounds: RoundSnap[],
   now: number,
-) {
+): Promise<boolean> {
   const id = BigInt(idStr);
   const key = action.kind === "close" ? `circle:${idStr}:close` : `circle:${idStr}:round:${action.round}`;
   try {
@@ -91,7 +108,7 @@ async function act(
       const { hash } = await send(config.circles, koloCirclesAbi, "closeCircle", [id]);
       log("circles", `closed circle ${idStr} (${hash})`);
       setWaiting(state, key, null, now);
-      return;
+      return true;
     }
     const [idx, w] = await publicClient.readContract({ ...C, functionName: "getBasket", args: [id] });
     let pot = rounds[action.round].pending;
@@ -117,16 +134,18 @@ async function act(
           url: `/c/${idStr}`,
         });
       }
-      return;
+      return false;
     }
     const fn = action.kind === "execute" ? "executeRound" : action.kind === "finalize" ? "finalizeRound" : "settleRound";
     const { hash, gasUsed } = await send(config.circles, koloCirclesAbi, fn, [id, action.round, mo.minOuts]);
     log("circles", `${fn} circle ${idStr} round ${action.round + 1}: pot $${usdc(pot)}, gas ${gasUsed} (${hash})`);
     setWaiting(state, key, null, now);
+    return true;
   } catch (e) {
     const msg = (e as Error).message.split("\n")[0];
     log("circles", `circle ${idStr} ${action.kind}: error: ${msg}`);
     setWaiting(state, key, `Retrying: ${msg.slice(0, 120)}`, now);
+    return false;
   }
 }
 

@@ -5,10 +5,11 @@ import { classifyRevert, splitPot } from "../../shared/src/pricing.ts";
 export const GRACE_PERIOD = 48 * 3600;
 export const EXECUTOR_WINDOW = 6 * 3600;
 export const CLOSE_DELAY = 7 * 86400;
-export const STATUS = { NONE: 0, OPEN: 1, ACTIVE: 2, CLOSED: 3, CANCELLED: 4 } as const;
+export const ABANDON_DELAY = 14 * 86400;
+export const STATUS = { NONE: 0, OPEN: 1, ACTIVE: 2, CLOSED: 3, CANCELLED: 4, ABANDONED: 5 } as const;
 
 export type CircleSnap = { status: number; rounds: number; nextRound: number };
-export type RoundSnap = { executed: boolean; finalized: boolean; pending: bigint; deadline: number };
+export type RoundSnap = { executed: boolean; finalized: boolean; pending: bigint; deadline: number; lastPaidAt?: number };
 export type Action =
   | { kind: "finalize"; round: number }
   | { kind: "execute"; round: number }
@@ -43,6 +44,22 @@ export function decideCircle(c: CircleSnap, rounds: RoundSnap[], now: number): A
     rounds.every((r) => r.pending === 0n)
   ) {
     return { kind: "close" };
+  }
+  return null;
+}
+
+/**
+ * Mirrors KoloCircles._stuckRound: the first round unfinished for ABANDON_DELAY past when it was due, or null.
+ * The agent only abandons a circle after its normal action for that circle has failed or had to wait.
+ */
+export function stuckRound(c: CircleSnap, rounds: RoundSnap[], now: number): number | null {
+  if (c.status !== STATUS.ACTIVE) return null;
+  for (let r = 0; r < c.rounds; r++) {
+    const rd = rounds[r];
+    if (rd.executed && rd.finalized && rd.pending === 0n) continue;
+    let due = rd.deadline + GRACE_PERIOD;
+    if (rd.finalized && (rd.lastPaidAt ?? 0) > due) due = rd.lastPaidAt!;
+    if (now >= due + ABANDON_DELAY) return r;
   }
   return null;
 }

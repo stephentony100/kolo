@@ -18,13 +18,16 @@ Entry for Base's **Stocks Maxxing Season**, Meme & Community Economies track (wi
 
 **Circles** (`KoloCircles`)
 1. An organizer creates a circle: name, contribution, frequency, size, and the basket the pot buys
-   (e.g. 50% NVDA / 50% AAPL). An optional security deposit of one contribution protects the group.
+   (e.g. 50% NVDA / 50% AAPL). Everyone puts down a security deposit of one
+   contribution when they join.
 2. Members join from the invite link in one tap: approve + join is one batched, gas-free confirmation.
 3. Each round, members contribute USDC. At the deadline the pot is swapped into the basket and **sent straight
-   to that round's recipient**. Deadlines fall Monday to Thursday so payouts don't sit through a weekend close.
+   to that round's recipient**. Deadlines fall Monday to Wednesday so payouts and missed-payment cover never sit through a weekend close.
 4. Missed payments: after a 48h grace period a member's deposit covers them. A member who is behind has their
    own payout bought and *held* until they catch up. At the end, leftover deposits are refunded, and stock still
    held for members who never caught up is shared among the members who paid.
+5. Escape hatch: if a basket stock can't be bought for two weeks (say its price feed is frozen for good), anyone
+   can end the circle: each round's collected money goes to its recipient in USDC and deposits come back.
 
 **Goals** (`KoloVault`): Target ("0.25 shares of NVDA" with a progress bar), Autosave (a capped amount per
 period, pulled by the agent from a bounded approval), and Lock (no withdrawal before a chosen date).
@@ -53,7 +56,11 @@ exchange is more than 1% off, it **waits and tells people why** instead of overp
 - **Every swap has a floor** computed onchain from the NAV feed (default ≤1% slippage), and waits on stale or
   paused prices. The executor key can trigger payouts but can't redirect funds or set a worse price.
 - **Per-circle / per-goal accounting**: payouts never use `balanceOf(this)`, and this is checked by invariant tests.
-- **Launch caps:** $50 per circle or goal and $2,000 in total. Caps can only be lowered.
+- **Launch caps:** $50 per circle or goal and $2,000 in total. Caps can only be lowered. Cap space is
+  reserved per member as they join (each join pays a real deposit), so empty circles can't squat on it, and
+  unstarted circles can be cleared by anyone after 14 days.
+- **Independent security review** before launch: no critical or high findings; the medium and the cheap low
+  ones are fixed with regression tests (`test_M1_*`, `test_M2_*`, `test_L1_*`, `test_L2_*`).
 - **Pause** stops new circles, joins and goal deposits only; contributions, payouts, refunds and withdrawals
   keep working.
 - **Bounded approvals** only: the app never asks for unlimited USDC.

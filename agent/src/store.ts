@@ -9,7 +9,7 @@ export type CircleIndex = {
   name: string;
   organizer: string;
   members: string[];
-  status: "open" | "active" | "closed" | "cancelled";
+  status: "open" | "active" | "closed" | "cancelled" | "abandoned";
   contribution: string;
   createdAt: number;
 };

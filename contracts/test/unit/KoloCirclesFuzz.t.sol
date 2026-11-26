@@ -67,8 +67,9 @@ contract KoloCirclesFuzzTest is KoloTestBase {
     }
 
     function testFuzz_fullCircle(uint8 nSeed, uint256 payMask, uint256 catchUpMask, bool withDeposit) public {
-        n = uint8(bound(nSeed, 2, 5));
-        uint8 depositRounds = withDeposit ? 1 : 0;
+        // deposits are mandatory: one round, or two (smaller circles, to stay under the $50 cap)
+        uint8 depositRounds = withDeposit ? 2 : 1;
+        n = uint8(bound(nSeed, 2, depositRounds == 2 ? 3 : 5));
 
         for (uint256 i; i < n; i++) {
             address m = makeAddr(string(abi.encodePacked("m", vm.toString(i))));

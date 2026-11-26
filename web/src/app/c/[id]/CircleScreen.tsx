@@ -64,13 +64,24 @@ export function CircleScreen({ idParam }: { idParam: string }) {
           <p className="mt-1 text-muted">Every round was paid out. Whatever was left of each security deposit went back to its owner.</p>
         </Panel>
       )}
+      {circle.status === STATUS.ABANDONED && (
+        <Panel className="mt-6">
+          <p className="font-bold">This circle ended early</p>
+          <p className="mt-1 text-muted">
+            Its stocks couldn&apos;t be bought for over two weeks (for example, a stock&apos;s price was paused for good), so
+            the money collected for each round was paid to that round&apos;s recipient in USDC and deposits were returned.
+          </p>
+        </Panel>
+      )}
       {circle.status === STATUS.CANCELLED && (
         <Panel className="mt-6">
-          <p className="font-bold">The organizer cancelled this circle</p>
+          <p className="font-bold">This circle was cancelled before it started</p>
           <p className="mt-1 text-muted">Everyone&apos;s deposit was returned.</p>
         </Panel>
       )}
-      {(circle.status === STATUS.ACTIVE || circle.status === STATUS.CLOSED) && <PayoutHistory circle={circle} me={me} />}
+      {(circle.status === STATUS.ACTIVE || circle.status === STATUS.CLOSED || circle.status === STATUS.ABANDONED) && (
+        <PayoutHistory circle={circle} me={me} />
+      )}
     </AppShell>
   );
 }
@@ -262,14 +273,14 @@ function Invite({ circle }: { circle: CircleView }) {
   );
 }
 
-/** Next valid first deadlines: Mon–Thu, 20:00 UTC, at least 1 day out, within period + 7 days. */
+/** Next valid first deadlines: Mon–Wed, 20:00 UTC, at least 1 day out, within period + 7 days. */
 function deadlineOptions(now: number, period: number): number[] {
   const out: number[] = [];
   const dayStart = Math.floor(now / 86400) * 86400;
   for (let d = 1; d <= 14 && out.length < 4; d++) {
     const t = dayStart + d * 86400 + 20 * 3600;
     const dow = (Math.floor(t / 86400) + 4) % 7; // 0 = Sunday
-    if (dow >= 1 && dow <= 4 && t >= now + 86400 && t <= now + period + 7 * 86400) out.push(t);
+    if (dow >= 1 && dow <= 3 && t >= now + 86400 && t <= now + period + 7 * 86400) out.push(t);
   }
   return out;
 }
@@ -332,7 +343,7 @@ function Organize({ circle, detail, me }: { circle: CircleView; detail: ReturnTy
       </ol>
       <p className="mt-5 font-bold">First contribution due</p>
       <p className="mt-1 text-[14px] text-muted">
-        Deadlines fall Monday to Thursday so payouts don&apos;t wait over a weekend market close.
+        Deadlines fall Monday to Wednesday so payouts and missed-payment cover never wait over a weekend market close.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {options.map((t) => (

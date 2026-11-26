@@ -35,13 +35,12 @@ export default function NewCirclePage() {
   const [custom, setCustom] = useState("");
   const [freq, setFreq] = useState(7);
   const [members, setMembers] = useState(4);
-  const [deposit, setDeposit] = useState(true);
   const [joins, setJoins] = useState(true);
   const [picked, setPicked] = useState<number[]>([9, 0]); // NVDA, AAPL
   const [review, setReview] = useState(false);
 
   const contribution = custom ? Math.floor(Number(custom) * 100) / 100 : amount;
-  const depositRounds = deposit ? 1 : 0;
+  const depositRounds = 1; // every member puts down one contribution as a security deposit
   const perMember = contribution * (1 + depositRounds);
   const maxMembers = Math.min(10, Math.floor(PER_CIRCLE_CAP / Math.max(perMember, 0.01)));
   const memberCount = Math.min(members, Math.max(maxMembers, 2));
@@ -118,17 +117,15 @@ export default function NewCirclePage() {
             <Row label="Members" value={memberCount} />
             <Row label="Each pot" value={usd(BigInt(Math.round(pot * 1e6)))} />
             <Row label="The pot buys" value={stockLabel} />
-            <Row label="Security deposit" value={deposit ? usd(depositRaw) : "None"} />
+            <Row label="Security deposit" value={usd(depositRaw)} />
             <Row label="Rounds" value={`${memberCount}, one payout each`} />
           </div>
         </Panel>
         <div className="mt-4 space-y-3">
-          {deposit && (
-            <Notice>
-              Everyone pays a {usd(depositRaw)} deposit when they join. It covers a missed payment and comes back when
-              the circle ends.
-            </Notice>
-          )}
+          <Notice>
+            Everyone pays a {usd(depositRaw)} deposit when they join. It covers a missed payment and comes back when
+            the circle ends.
+          </Notice>
           <Notice tone="warn">Payouts are bought as tokenized stocks. Their value can go down as well as up.</Notice>
           {joins && depositRaw > 0n && balance !== undefined && balance < depositRaw && (
             <Notice tone="error">
@@ -217,15 +214,12 @@ export default function NewCirclePage() {
         </div>
       </div>
 
-      <label className="mt-3 flex items-start gap-3 rounded-2xl bg-white p-4">
-        <input type="checkbox" checked={deposit} onChange={(e) => setDeposit(e.target.checked)} className="mt-1 size-5 accent-[var(--color-adire-800)]" />
-        <span>
-          <span className="font-bold">Ask for a security deposit</span>
-          <span className="block text-[14px] text-muted">
-            One contribution, paid when joining. Covers a missed round; returned at the end.
-          </span>
-        </span>
-      </label>
+      <div className="mt-3 rounded-2xl bg-white p-4">
+        <p className="font-bold">Security deposit: {usd(BigInt(Math.round(contribution * 1e6)))} each</p>
+        <p className="text-[14px] text-muted">
+          Everyone pays one contribution when they join. It covers a missed round and comes back at the end.
+        </p>
+      </div>
       <label className="mt-3 flex items-start gap-3 rounded-2xl bg-white p-4">
         <input type="checkbox" checked={joins} onChange={(e) => setJoins(e.target.checked)} className="mt-1 size-5 accent-[var(--color-adire-800)]" />
         <span>

@@ -86,6 +86,24 @@ function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean
     case "CircleClosed":
       if (c) c.status = "closed";
       break;
+    case "CircleAbandoned":
+      if (c) c.status = "abandoned";
+      if (c && live)
+        for (const m of c.members)
+          outbox.push(m, `abandoned:${id}`, {
+            title: `${c.name} has ended early`,
+            body: "Its stocks couldn't be bought for over two weeks, so the money collected was paid out in USDC and deposits were returned.",
+            url: `/c/${id}`,
+          });
+      break;
+    case "RoundPaidInUsdc":
+      if (c && live)
+        outbox.push(String(a.recipient), `paidusdc:${id}:${a.round}`, {
+          title: `Your ${c.name} payout arrived in USDC`,
+          body: `$${usdc(a.amount as bigint)} from round ${Number(a.round) + 1}, paid in USDC because the stocks couldn't be bought.`,
+          url: `/c/${id}`,
+        });
+      break;
     case "Contributed":
       state.stats.contributions++;
       state.stats.usdcContributed = addBig(state.stats.usdcContributed, a.amount as bigint);

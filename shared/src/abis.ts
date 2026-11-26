@@ -93,6 +93,19 @@ export const koloCirclesAbi = [
   },
   {
     "type": "function",
+    "name": "ABANDON_DELAY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "CLOSE_DELAY",
     "inputs": [],
     "outputs": [
@@ -184,6 +197,19 @@ export const koloCirclesAbi = [
   },
   {
     "type": "function",
+    "name": "MIN_DEPOSIT_ROUNDS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MIN_LEAD",
     "inputs": [],
     "outputs": [
@@ -198,6 +224,19 @@ export const koloCirclesAbi = [
   {
     "type": "function",
     "name": "MIN_PERIOD",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "OPEN_TIMEOUT",
     "inputs": [],
     "outputs": [
       {
@@ -233,6 +272,19 @@ export const koloCirclesAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "abandonCircle",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -414,6 +466,25 @@ export const koloCirclesAbi = [
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "createdAt",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint40",
+        "internalType": "uint40"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -1378,6 +1449,25 @@ export const koloCirclesAbi = [
   },
   {
     "type": "event",
+    "name": "CircleAbandoned",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "stuckRound",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "CircleCancelled",
     "inputs": [
       {
@@ -1908,6 +1998,37 @@ export const koloCirclesAbi = [
     "anonymous": false
   },
   {
+    "type": "event",
+    "name": "RoundPaidInUsdc",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipient",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
     "type": "error",
     "name": "AlreadyMember",
     "inputs": []
@@ -2028,6 +2149,11 @@ export const koloCirclesAbi = [
   {
     "type": "error",
     "name": "NotOrganizer",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotStuck",
     "inputs": []
   },
   {

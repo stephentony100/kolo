@@ -92,7 +92,7 @@ export type CircleView = {
   order: Address[];
 };
 
-export const STATUS = { NONE: 0, OPEN: 1, ACTIVE: 2, CLOSED: 3, CANCELLED: 4 } as const;
+export const STATUS = { NONE: 0, OPEN: 1, ACTIVE: 2, CLOSED: 3, CANCELLED: 4, ABANDONED: 5 } as const;
 
 export function useCircle(id?: bigint) {
   const enabled = id !== undefined;
