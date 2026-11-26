@@ -22,7 +22,8 @@ async function send(address: Address, abi: Abi, functionName: string, args: read
     args,
     gas: (gas * config.gasBufferPct) / 100n,
   } as never);
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  // Bounded wait: a transaction stuck in the mempool must not hang the loop (the next tick re-reads state).
+  const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 120_000 });
   if (receipt.status !== "success") throw new Error(`${functionName} reverted (${hash})`);
   return { hash, gasUsed: receipt.gasUsed };
 }

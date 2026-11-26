@@ -54,6 +54,10 @@ export const config = {
   vapid: process.env.VAPID_PUBLIC_KEY
     ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: req("VAPID_PRIVATE_KEY"), subject: process.env.VAPID_SUBJECT ?? "mailto:hello@kolo.app" }
     : undefined,
+  /** Operator alerts (low gas, failing or stuck agent). Slack- or Discord-style incoming webhook. */
+  alertWebhook: process.env.ALERT_WEBHOOK_URL,
+  /** Warn when the executor holds less than this (wei). A payout costs roughly 0.00001-0.0001 ETH on Base. */
+  lowGasWei: BigInt(process.env.LOW_GAS_WEI ?? "1000000000000000"), // 0.001 ETH
   /** Quote haircut applied to Aero quotes before they become minOuts. */
   quoteHaircutBps: 10n,
   /** Aero's fee hook reverts ("IG") when swaps run on the bare gas estimate. */

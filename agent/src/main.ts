@@ -9,11 +9,15 @@ import { syncIndex } from "./indexer.ts";
 import { runAutosaves, runCircles } from "./jobs.ts";
 import { Outbox, flush } from "./notify.ts";
 import { startServer } from "./server.ts";
+import { AlertSender, evaluate, type Health } from "./alerts.ts";
 import { log } from "./log.ts";
 
 const ONCE = process.argv.includes("--once");
 const state = loadState();
 const save = () => saveState(state);
+const health: Health = { startedAt: Date.now(), consecutiveFailures: 0 };
+const alerts = new AlertSender(config.alertWebhook, config.local ? "Kolo agent (local)" : "Kolo agent");
+const alertOptions = { tickSeconds: config.tickSeconds, lowGasWei: config.lowGasWei, stuckSeconds: 3600 };
 
 async function tick() {
   const outbox = new Outbox();
@@ -25,6 +29,8 @@ async function tick() {
   await flush(state, outbox, now);
   state.lastTick = now;
   save();
+  health.executorWei = await publicClient.getBalance({ address: executorAddress });
+  return now;
 }
 
 log(
@@ -37,18 +43,24 @@ if (ONCE) {
   process.exit(0);
 }
 
-startServer(() => state, save);
+startServer(() => state, save, () => health);
 let running = false;
 async function loop() {
   if (running) return; // never overlap ticks (one executor nonce stream)
   running = true;
+  let chainNow = state.lastTick ?? 0;
   try {
-    await tick();
+    chainNow = await tick();
+    health.lastTickAt = Date.now();
+    health.consecutiveFailures = 0;
   } catch (e) {
-    log("agent", `tick failed: ${(e as Error).message.split("\n")[0]}`);
+    health.consecutiveFailures++;
+    health.lastError = (e as Error).message.split("\n")[0].slice(0, 200);
+    log("agent", `tick failed: ${health.lastError}`);
   } finally {
     running = false;
   }
+  await alerts.send(evaluate(health, state.waiting, chainNow, Date.now(), alertOptions), Date.now());
 }
 await loop();
 setInterval(loop, config.tickSeconds * 1000);

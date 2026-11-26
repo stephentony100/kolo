@@ -2,6 +2,8 @@ import http from "node:http";
 import { isAddress } from "viem";
 import { config } from "./config.ts";
 import type { PushSub, State } from "./store.ts";
+import { formatEther } from "viem";
+import { isStale, type Health } from "./alerts.ts";
 import { log } from "./log.ts";
 
 const MAX_BODY = 8_192;
@@ -11,7 +13,7 @@ const MAX_SUBS_PER_ADDRESS = 5;
  * Small read API for the web app + push subscription endpoint. No framework, no auth: everything here is
  * either public onchain data or a browser asking to be notified about an address's (public) activity.
  */
-export function startServer(getState: () => State, save: () => void) {
+export function startServer(getState: () => State, save: () => void, getHealth: () => Health) {
   const server = http.createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", config.webOrigin);
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -22,7 +24,20 @@ export function startServer(getState: () => State, save: () => void) {
 
     try {
       if (req.method === "GET" && url.pathname === "/health") {
-        return json(res, 200, { ok: true, lastBlock: state.lastBlock, lastTick: state.lastTick ?? null });
+        // 503 when stuck or failing, so the host restarts us and an uptime monitor pages a human.
+        const h = getHealth();
+        const stale = isStale(h, Date.now(), config.tickSeconds);
+        const ok = !stale && h.consecutiveFailures < 3;
+        return json(res, ok ? 200 : 503, {
+          ok,
+          stale,
+          lastBlock: state.lastBlock,
+          lastTick: state.lastTick ?? null,
+          consecutiveFailures: h.consecutiveFailures,
+          lastError: h.lastError ?? null,
+          executorEth: h.executorWei !== undefined ? formatEther(h.executorWei) : null,
+          lowGas: h.executorWei !== undefined && h.executorWei < config.lowGasWei,
+        });
       }
       if (req.method === "GET" && url.pathname === "/circles") {
         const member = (url.searchParams.get("member") ?? "").toLowerCase();

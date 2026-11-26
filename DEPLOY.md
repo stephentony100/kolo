@@ -50,8 +50,13 @@ node scripts/mainnet-env.mjs https://<your-app-domain> https://<your-agent-domai
 ```
 
 **5. Agent** (Railway: New project → Deploy from GitHub repo → Dockerfile path `agent/Dockerfile`)
-Add a volume mounted at `/data`, paste the agent variables (fill in the secrets), deploy, then open
-`https://<agent-domain>/health`: it should show the latest block.
+Add a volume mounted at `/data`, paste the agent variables (fill in the secrets), set the health check path
+to `/health`, deploy, then open `https://<agent-domain>/health`: it should show the latest block.
+
+**Alerts.** The agent posts to `ALERT_WEBHOOK_URL` (a Discord channel webhook is easiest) when the executor
+is low on ETH, when checks keep failing, or when a payout keeps erroring for over an hour. A frozen agent
+can't report itself, so also add a free uptime monitor (e.g. UptimeRobot) on `/health`: it returns **503**
+when the agent is stuck or failing, which also makes Railway restart it.
 
 **6. Web app** (Vercel: Import repo → Root Directory `web` → Framework Next.js)
 Paste the web variables, deploy. Vercel detects the pnpm workspace on its own.

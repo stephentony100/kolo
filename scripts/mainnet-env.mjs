@@ -37,4 +37,5 @@ VAPID_SUBJECT=mailto:you@example.com
 WEB_ORIGIN=${appOrigin}
 DATA_DIR=/data
 TICK_SECONDS=60
+ALERT_WEBHOOK_URL=<optional: Discord or Slack incoming webhook for operator alerts>
 `);
