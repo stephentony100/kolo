@@ -223,6 +223,19 @@ export const koloCirclesAbi = [
   },
   {
     "type": "function",
+    "name": "SWAP_GAS_FLOOR",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "acceptOwnership",
     "inputs": [],
     "outputs": [],
@@ -1968,6 +1981,11 @@ export const koloCirclesAbi = [
   },
   {
     "type": "error",
+    "name": "InsufficientSwapGas",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "IsPaused",
     "inputs": []
   },
@@ -2257,6 +2275,19 @@ export const koloVaultAbi = [
   {
     "type": "function",
     "name": "SWAP_DEADLINE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "SWAP_GAS_FLOOR",
     "inputs": [],
     "outputs": [
       {
@@ -3358,6 +3389,11 @@ export const koloVaultAbi = [
   {
     "type": "error",
     "name": "GoalClosed",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientSwapGas",
     "inputs": []
   },
   {

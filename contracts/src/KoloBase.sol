@@ -57,6 +57,11 @@ abstract contract KoloBase is Ownable2Step, ReentrancyGuard {
     uint256 internal constant BPS = 10_000;
     uint256 public constant MAX_BASKET = 4;
     uint256 public constant SWAP_DEADLINE = 10 minutes;
+    /// Gas each swap leg must start with. Aero's dynamic-fee hook reverts ("IG") when a swap runs short, and
+    /// eth_estimateGas lands just under what a mined swap needs (measured on a Base fork: 711k estimated,
+    /// ~740k needed for one leg). Requiring this much up front makes every successful estimate big enough,
+    /// so wallets that trust their own estimate (smart wallets, EOAs) work. Unused gas is not charged.
+    uint256 public constant SWAP_GAS_FLOOR = 750_000;
 
     IERC20 public immutable usdc;
     uint8 public immutable usdcDecimals;
@@ -99,6 +104,7 @@ abstract contract KoloBase is Ownable2Step, ReentrancyGuard {
     error IsPaused();
     error CapExceeded();
     error CapCanOnlyDecrease();
+    error InsufficientSwapGas();
 
     // ---------------------------------------------------------------- construction
 
@@ -223,6 +229,7 @@ abstract contract KoloBase is Ownable2Step, ReentrancyGuard {
 
     /// @dev Buys stock `idx` with `usdcIn` USDC held by this contract. Output stays in this contract.
     function _buy(uint256 idx, uint256 usdcIn, uint256 minOut) internal returns (uint256 out) {
+        if (gasleft() < SWAP_GAS_FLOOR) revert InsufficientSwapGas();
         Stock memory s = _stocks[idx];
         uint256 floor = minOutFloor(idx, usdcIn);
         if (minOut < floor) revert MinOutBelowFloor(s.token, minOut, floor);

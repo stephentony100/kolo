@@ -61,6 +61,21 @@ contract KoloVaultTest is KoloTestBase {
         _assertAccounting();
     }
 
+    /// Aero's fee hook reverts ("IG") when a swap runs short of gas, and wallets' own estimates land just under
+    /// what a mined swap needs. The floor makes any successful estimate include enough gas for every leg.
+    function test_deposit_requiresSwapGasFloor() public {
+        uint256 id = _goal(alice, 0);
+        vm.startPrank(alice);
+        usdc.approve(address(vault), 20e6);
+        uint256[] memory mo = _mins(20e6);
+        uint256 floor = vault.SWAP_GAS_FLOOR();
+        vm.expectRevert(KoloBase.InsufficientSwapGas.selector);
+        vault.deposit{gas: floor}(id, 20e6, mo); // under a floor once overhead is spent
+        vault.deposit{gas: 2 * floor + 400_000}(id, 20e6, mo);
+        vm.stopPrank();
+        assertEq(vault.getGoal(id).usdcIn, 20e6);
+    }
+
     function test_deposit_onlyOwner() public {
         uint256 id = _goal(alice, 0);
         vm.startPrank(bob);
