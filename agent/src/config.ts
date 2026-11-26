@@ -25,14 +25,23 @@ function req(name: string): string {
   return v;
 }
 
+/** Mainnet addresses: env vars win, otherwise shared/deployments/base.json written by Deploy.s.sol. */
+function mainnet() {
+  const p = new URL("../../shared/deployments/base.json", import.meta.url);
+  if (!fs.existsSync(p)) return undefined;
+  const d = JSON.parse(fs.readFileSync(p, "utf8"));
+  return { circles: d.circles as Address, vault: d.vault as Address, fromBlock: BigInt(d.fromBlock) };
+}
+
 const l = LOCAL ? local() : undefined;
+const m = LOCAL ? undefined : mainnet();
 
 export const config = {
   local: LOCAL,
   rpcUrl: process.env.BASE_RPC_URL ?? (LOCAL ? "http://127.0.0.1:8545" : "https://base-rpc.publicnode.com"),
-  circles: (l?.circles ?? req("CIRCLES_ADDRESS")) as Address,
-  vault: (l?.vault ?? req("VAULT_ADDRESS")) as Address,
-  fromBlock: l?.fromBlock ?? BigInt(req("DEPLOY_BLOCK")),
+  circles: (l?.circles ?? process.env.CIRCLES_ADDRESS ?? m?.circles ?? req("CIRCLES_ADDRESS")) as Address,
+  vault: (l?.vault ?? process.env.VAULT_ADDRESS ?? m?.vault ?? req("VAULT_ADDRESS")) as Address,
+  fromBlock: l?.fromBlock ?? BigInt(process.env.DEPLOY_BLOCK ?? m?.fromBlock ?? req("DEPLOY_BLOCK")),
   /** Local fork: anvil's unlocked executor account. Mainnet: EXECUTOR_PRIVATE_KEY. */
   executorUnlocked: l?.executor,
   executorKey: LOCAL ? undefined : (req("EXECUTOR_PRIVATE_KEY") as Hex),

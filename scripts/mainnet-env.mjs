@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Prints the environment variables for the hosted web app and agent, from shared/deployments/base.json
+// (written by contracts/script/Deploy.s.sol). Secrets are left as placeholders: fill them in on the host.
+//   node scripts/mainnet-env.mjs https://kolo.example.app https://kolo-agent.example.app
+import fs from "node:fs";
+
+const [appOrigin = "https://YOUR-APP-DOMAIN", agentUrl = "https://YOUR-AGENT-DOMAIN"] = process.argv.slice(2);
+const file = new URL("../shared/deployments/base.json", import.meta.url);
+if (!fs.existsSync(file)) {
+  console.error("shared/deployments/base.json not found. Deploy the contracts first (DEPLOY.md step 2).");
+  process.exit(1);
+}
+const d = JSON.parse(fs.readFileSync(file, "utf8"));
+
+console.log(`# ---- Web app (Vercel → Project → Settings → Environment Variables) ----
+NEXT_PUBLIC_CHAIN=mainnet
+NEXT_PUBLIC_RPC_URL=https://mainnet.base.org
+NEXT_PUBLIC_CIRCLES_ADDRESS=${d.circles}
+NEXT_PUBLIC_VAULT_ADDRESS=${d.vault}
+NEXT_PUBLIC_DEPLOY_BLOCK=${d.fromBlock}
+NEXT_PUBLIC_BUILDER_CODE=bc_rr5smzgt
+NEXT_PUBLIC_AGENT_URL=${agentUrl}
+NEXT_PUBLIC_APP_ORIGIN=${appOrigin}
+NEXT_PUBLIC_SPONSORED=1
+CDP_PAYMASTER_URL=<secret: CDP Portal → Paymaster → Base Mainnet endpoint>
+
+# ---- Agent (Railway / Fly / VPS) ----
+BASE_RPC_URL=<a paid Base RPC is strongly recommended>
+CIRCLES_ADDRESS=${d.circles}
+VAULT_ADDRESS=${d.vault}
+DEPLOY_BLOCK=${d.fromBlock}
+EXECUTOR_PRIVATE_KEY=<secret: from agent/.env on the machine that generated it>
+BUILDER_CODE=bc_rr5smzgt
+VAPID_PUBLIC_KEY=<from agent/.env>
+VAPID_PRIVATE_KEY=<secret: from agent/.env>
+VAPID_SUBJECT=mailto:you@example.com
+WEB_ORIGIN=${appOrigin}
+DATA_DIR=/data
+TICK_SECONDS=60
+`);

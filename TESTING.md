@@ -85,3 +85,19 @@ Ctrl+C in the terminal stops everything. Run `pnpm demo` again for a clean slate
 | "Market closed, waiting" | The fork allows 60-day-old prices so time jumps work | Contract + agent tests; mainnet on a weekend |
 
 If something looks wrong, `.demo-logs/agent.log` shows every decision the agent made.
+
+## Mainnet beta (after DEPLOY.md)
+
+Real money, tiny amounts. Use your phone.
+
+- [ ] Open the app → **Create account** → Face ID / fingerprint creates a passkey wallet. No seed phrase.
+- [ ] **Add USDC**: send $3 of USDC **on Base** from an exchange or another wallet. The balance updates
+      and "USDC arrived" appears.
+- [ ] Start a goal: NVDA, add **$1** now, no autosave. You confirm once, **pay no gas**, and the goal shows
+      shares. (This is the deposit from your own passkey wallet that the local fork can't test.)
+- [ ] Open the transaction on Basescan: the input data ends in `…8021` repeated (our Builder Code).
+- [ ] Turn on reminders (iPhone: Add to Home Screen first) → withdraw the goal → the shares arrive in your
+      account and a notification may follow.
+- [ ] With a friend: a $1 circle with 2 people, both pay, and the payout arrives at the first deadline
+      (deadlines are Mon–Thu evenings, so a weekend wait is normal).
+- [ ] On a Saturday evening, try adding money to a goal: it should say the US market is closed rather than fail.

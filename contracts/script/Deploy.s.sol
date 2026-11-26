@@ -10,7 +10,8 @@ import {IAeroSwapRouter, IOracleRegistry} from "../src/interfaces/IExternal.sol"
 import {BaseMainnet} from "./BaseMainnet.sol";
 
 /// Mainnet deploy with tiny launch caps ($50 per circle/goal, $2,000 global).
-///   OWNER=0x... EXECUTOR=0x... forge script script/Deploy.s.sol --rpc-url base --account <keystore> --broadcast
+///   OWNER=0x... EXECUTOR=0x... forge script script/Deploy.s.sol --rpc-url <base rpc> --account <keystore> --broadcast --verify
+/// Writes shared/deployments/base.json for the agent and the web app.
 /// Do not run without explicit sign-off (PROJECT_BRIEF.md §13).
 contract Deploy is Script {
     function run() external returns (KoloCircles circles, KoloVault vault) {
@@ -37,6 +38,14 @@ contract Deploy is Script {
         vault = new KoloVault(c, BaseMainnet.stockConfigs());
         vm.stopBroadcast();
 
+        // The agent and web app read addresses from here (see DEPLOY.md).
+        string memory obj = "base";
+        vm.serializeAddress(obj, "circles", address(circles));
+        vm.serializeAddress(obj, "vault", address(vault));
+        vm.serializeAddress(obj, "owner", owner);
+        vm.serializeUint(obj, "fromBlock", block.number);
+        string memory json = vm.serializeAddress(obj, "executor", executor);
+        vm.writeJson(json, "../shared/deployments/base.json");
         console.log("KoloCircles", address(circles));
         console.log("KoloVault", address(vault));
     }
