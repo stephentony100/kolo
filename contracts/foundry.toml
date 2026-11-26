@@ -15,7 +15,7 @@ remappings = [
   "base-std/=lib/base-std/src/",
   "forge-std/=lib/forge-std/src/",
 ]
-fs_permissions = [{ access = "read", path = "./" }]
+fs_permissions = [{ access = "read", path = "./" }, { access = "read-write", path = "../shared/deployments" }]
 
 [rpc_endpoints]
 base = "${BASE_RPC_URL}"

@@ -147,9 +147,9 @@ contract CirclesInvariantTest is KoloTestBase {
         uint16[] memory w = _u16(5_000, 5_000);
         // circle 1: 4 members with a deposit; circle 2: 3 members, no deposit
         vm.prank(alice);
-        ids[0] = circles.createCircle(KoloCircles.CreateParams(5e6, 7 days, 4, 1, idx, w, true));
+        ids[0] = circles.createCircle(KoloCircles.CreateParams(5e6, 7 days, 4, 1, idx, w, true, "Test circle"));
         vm.prank(bob);
-        ids[1] = circles.createCircle(KoloCircles.CreateParams(4e6, 7 days, 3, 0, idx, w, true));
+        ids[1] = circles.createCircle(KoloCircles.CreateParams(4e6, 7 days, 3, 0, idx, w, true, "Test circle"));
         for (uint256 i = 1; i < 4; i++) {
             vm.prank(actors[i]);
             circles.join(ids[0]);

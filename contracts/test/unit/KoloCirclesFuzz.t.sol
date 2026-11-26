@@ -80,7 +80,7 @@ contract KoloCirclesFuzzTest is KoloTestBase {
         uint8[] memory idx = _u8(0, 1);
         uint16[] memory w = _u16(5_000, 5_000);
         vm.prank(ms[0]);
-        id = circles.createCircle(KoloCircles.CreateParams(C, 7 days, n, depositRounds, idx, w, true));
+        id = circles.createCircle(KoloCircles.CreateParams(C, 7 days, n, depositRounds, idx, w, true, "Test circle"));
         for (uint256 i = 1; i < n; i++) {
             vm.prank(ms[i]);
             circles.join(id);

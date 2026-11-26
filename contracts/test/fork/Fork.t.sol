@@ -154,7 +154,7 @@ contract ForkTest is Test {
 
         vm.startPrank(alice);
         USDC.approve(address(circles), 100e6);
-        uint256 id = circles.createCircle(KoloCircles.CreateParams(5e6, 7 days, 2, 1, idx, w, true));
+        uint256 id = circles.createCircle(KoloCircles.CreateParams(5e6, 7 days, 2, 1, idx, w, true, "Test circle"));
         vm.stopPrank();
         vm.startPrank(bob);
         USDC.approve(address(circles), 100e6);

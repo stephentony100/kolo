@@ -10,3 +10,8 @@ contracts/cache/
 contracts/broadcast/*/31337/
 *.log
 .DS_Store
+shared/deployments/local.json
+web/.env.local
+web/next-env.d.ts
+contracts/broadcast/DeployLocal.s.sol/
+*.tsbuildinfo

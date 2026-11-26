@@ -37,7 +37,8 @@ contract KoloCirclesTest is KoloTestBase {
             depositRounds: depositRounds,
             stockIdx: idx,
             weightsBps: w,
-            organizerJoins: true
+            organizerJoins: true,
+            name: "Mama Ngozi ajo"
         });
     }
 
@@ -152,6 +153,22 @@ contract KoloCirclesTest is KoloTestBase {
         vm.expectRevert(KoloBase.CapExceeded.selector);
         circles.createCircle(p);
         vm.stopPrank();
+    }
+
+    function test_create_nameRules() public {
+        KoloCircles.CreateParams memory p = _params(3, 1);
+        p.name = "";
+        vm.prank(alice);
+        vm.expectRevert(KoloCircles.BadParams.selector);
+        circles.createCircle(p);
+        p.name = "0123456789012345678901234567890123456789012345678"; // 49 bytes
+        vm.prank(alice);
+        vm.expectRevert(KoloCircles.BadParams.selector);
+        circles.createCircle(p);
+        p.name = "Office ajo";
+        vm.prank(alice);
+        uint256 id = circles.createCircle(p);
+        assertEq(circles.circleName(id), "Office ajo");
     }
 
     function test_create_globalCap() public {

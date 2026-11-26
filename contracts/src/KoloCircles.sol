@@ -76,6 +76,7 @@ contract KoloCircles is KoloBase {
         uint8[] stockIdx;
         uint16[] weightsBps;
         bool organizerJoins;
+        string name; // 1..48 bytes, display only
     }
 
     // ---------------------------------------------------------------- constants
@@ -99,6 +100,7 @@ contract KoloCircles is KoloBase {
     mapping(address token => uint256) public totalClaimable;
 
     mapping(uint256 id => Circle) internal _circles;
+    mapping(uint256 id => string) public circleName;
     mapping(uint256 id => uint8[]) internal _basketIdx;
     mapping(uint256 id => uint16[]) internal _basketW;
     mapping(uint256 id => address[]) internal _members;
@@ -117,7 +119,8 @@ contract KoloCircles is KoloBase {
         uint256 maxMembers,
         uint256 depositRounds,
         uint8[] stockIdx,
-        uint16[] weightsBps
+        uint16[] weightsBps,
+        string name
     );
     event MemberJoined(uint256 indexed id, address indexed member, uint256 deposit);
     event MemberLeft(uint256 indexed id, address indexed member, uint256 refund);
@@ -166,7 +169,7 @@ contract KoloCircles is KoloBase {
         if (
             p.contribution < 10 ** usdcDecimals || p.period % 7 days != 0 || p.period < MIN_PERIOD
                 || p.period > MAX_PERIOD || p.maxMembers < 2 || p.maxMembers > MAX_MEMBERS
-                || p.depositRounds > MAX_DEPOSIT_ROUNDS
+                || p.depositRounds > MAX_DEPOSIT_ROUNDS || bytes(p.name).length == 0 || bytes(p.name).length > 48
         ) revert BadParams();
         _validateBasket(p.stockIdx, p.weightsBps);
 
@@ -185,9 +188,10 @@ contract KoloCircles is KoloBase {
         totalCommitted += capacity;
         _basketIdx[id] = p.stockIdx;
         _basketW[id] = p.weightsBps; // basket snapshot: never changes for this circle
+        circleName[id] = p.name;
 
         emit CircleCreated(
-            id, msg.sender, p.contribution, p.period, p.maxMembers, p.depositRounds, p.stockIdx, p.weightsBps
+            id, msg.sender, p.contribution, p.period, p.maxMembers, p.depositRounds, p.stockIdx, p.weightsBps, p.name
         );
         if (p.organizerJoins) _join(id, msg.sender);
     }

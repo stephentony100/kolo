@@ -40,3 +40,22 @@
 **Post idea:** "Day 2 of Kolo: our savings-circle contract just bought real tokenized $NVDA and $AAPL on a @base mainnet fork and paid them out to the member whose turn it was. Every buy is checked against the Chainlink price, and on stale prices the circle simply waits. 70 tests green."
 
 **Next:** web app (passkey onboarding, deposit screen, create/join circle, contribute), then the agent that runs rounds.
+
+## 2026-11-26 (cont.) — Day 2: the web app
+
+**Goal:** a phone-first app where someone opens a WhatsApp link and is in a stock-paying savings circle in two taps.
+
+**Done:**
+- Next.js app: welcome, onboarding (eligibility and "what's a tokenized stock"), deposit (address, QR code, Base-network warning, live balance that notices money arriving), home, create circle, the circle page (invite, waiting room, live rounds, contribute, organizer "send them USDC", payout history), stock info, installable PWA.
+- Design: indigo from *adire* cloth, gold only for "money arriving", a rotation ring showing whose turn it is, and type that reads well on cheap screens. Stocks show as ticker monograms, because issuer-hosted logos sit on domains some networks block.
+- Ran the whole loop in a browser against a Base mainnet fork with our contracts. A circle was created and two members joined from the invite link (one tap each). Everyone paid round 1, and the $15 pot was bought into real NVDA and AAPL on Aero. Home now shows $14.97 in stocks.
+- Every app transaction carries our ERC-8021 Builder Code. Checked in raw onchain calldata.
+
+**Found along the way:**
+- Aero's fee hook reverts (`IG`) when a swap is sent with only the estimated gas, so swaps need headroom over the estimate. The executor adds 50%; still to check for vault deposits sent from users' own wallets.
+- wagmi's dev wallet sends transactions to the chain's default RPC, not the configured one, and anvil fills in a block-sized gas limit when estimation fails. Both were local-only traps, now handled.
+- The invite page's Join button sat below the fold on a phone. It's now pinned above the nav.
+
+**Post idea:** "Day 2 of Kolo, night shift: the app is alive. Open a WhatsApp link, tap Join, and your ajo pot arrives as real tokenized $NVDA and $AAPL on @base (mainnet fork for now). [screen recording]"
+
+**Next:** the agent (round execution, notifications), goals/autosave UI, then mainnet with tiny caps.

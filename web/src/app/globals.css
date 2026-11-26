@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/*
+  Kolo design tokens.
+  Indigo from adire (Yoruba resist-dyed cloth) carries the brand; gold is reserved for one moment:
+  money arriving (a payout, your turn). Everything else stays quiet so that moment lands.
+*/
+@theme {
+  --color-paper: #f5f6fb;
+  --color-card: #ffffff;
+  --color-ink: #161a33;
+  --color-muted: #5b6183;
+  --color-line: #dfe2f0;
+  --color-adire-50: #eef0fb;
+  --color-adire-100: #dde1f6;
+  --color-adire-300: #8f9be0;
+  --color-adire-600: #3446b8;
+  --color-adire-800: #232f80;
+  --color-adire-900: #1a2260;
+  --color-gold: #e9a93b;
+  --color-gold-50: #fdf4e2;
+  --color-paid: #17885a;
+  --color-paid-50: #e4f4ec;
+  --color-missed: #b93c2a;
+  --color-missed-50: #fbe9e6;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-pill: 999px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  input,
+  select,
+  button {
+    font: inherit;
+    /* 16px+ prevents iOS zoom on focus */
+    font-size: max(16px, 1em);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-adire-300);
+    outline-offset: 2px;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  @media (hover: none) {
+    button,
+    a {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The adire motif: a quiet dotted texture used only on the brand band. */
+@utility adire {
+  background-color: var(--color-adire-800);
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1.2px, transparent 0);
+  background-size: 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

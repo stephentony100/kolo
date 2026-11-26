@@ -1,0 +1,278 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useBlock, usePublicClient, useReadContract, useReadContracts } from "wagmi";
+import { erc20Abi, parseAbi, parseAbiItem, type Address } from "viem";
+import { koloCirclesAbi, stockByToken, STOCKS, type Stock } from "@kolo/shared";
+import { CONTRACTS, DEPLOY_BLOCK } from "@/lib/chain";
+
+const multiplierAbi = parseAbi(["function uiMultiplier() view returns (uint256)"]);
+
+/** Chain time (seconds). On the local fork this can run ahead of the wall clock after a warp. */
+export function useChainNow(): number {
+  const { data } = useBlock({ watch: true, query: { refetchInterval: 5_000 } });
+  return data ? Number(data.timestamp) : Math.floor(Date.now() / 1000);
+}
+
+export function useUsdcBalance(address?: Address) {
+  return useReadContract({
+    address: CONTRACTS.usdc,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: Boolean(address), refetchInterval: 4_000 },
+  });
+}
+
+export type StockQuote = Stock & {
+  index: number;
+  price?: bigint;
+  updatedAt?: number;
+  fresh: boolean;
+  oraclePaused: boolean;
+  multiplier?: bigint;
+};
+
+/** NAV price + freshness for every stock in the contract's fixed list (index = onchain stock index). */
+export function useStocks() {
+  const count = STOCKS.length;
+  const { data, isLoading } = useReadContracts({
+    contracts: [
+      ...Array.from({ length: count }, (_, i) => ({
+        address: CONTRACTS.circles,
+        abi: koloCirclesAbi,
+        functionName: "stock" as const,
+        args: [BigInt(i)] as const,
+      })),
+      ...Array.from({ length: count }, (_, i) => ({
+        address: CONTRACTS.circles,
+        abi: koloCirclesAbi,
+        functionName: "priceStatus" as const,
+        args: [BigInt(i)] as const,
+      })),
+      ...STOCKS.map((s) => ({ address: s.token, abi: multiplierAbi, functionName: "uiMultiplier" as const })),
+    ],
+    query: { refetchInterval: 30_000 },
+  });
+
+  const quotes: StockQuote[] = Array.from({ length: count }, (_, i) => {
+    const onchain = data?.[i]?.result as readonly [Address, Address, number, number, number] | undefined;
+    const meta = (onchain && stockByToken(onchain[0])) || STOCKS[i];
+    const ps = data?.[count + i]?.result as readonly [bigint, bigint, boolean, boolean] | undefined;
+    const mIdx = STOCKS.findIndex((s) => s.token === meta.token);
+    return {
+      ...meta,
+      index: i,
+      price: ps?.[0],
+      updatedAt: ps ? Number(ps[1]) : undefined,
+      fresh: ps?.[2] ?? false,
+      oraclePaused: ps?.[3] ?? false,
+      multiplier: data?.[2 * count + mIdx]?.result as bigint | undefined,
+    };
+  });
+  return { quotes, isLoading };
+}
+
+export type CircleView = {
+  id: bigint;
+  name: string;
+  organizer: Address;
+  contribution: bigint;
+  period: number;
+  maxMembers: number;
+  depositRounds: number;
+  memberCount: number;
+  rounds: number;
+  nextRound: number;
+  status: number; // 0 NONE 1 OPEN 2 ACTIVE 3 CLOSED 4 CANCELLED
+  firstDeadline: number;
+  usdcHeld: bigint;
+  basket: { stockIdx: number; weightBps: number }[];
+  members: Address[];
+  order: Address[];
+};
+
+export const STATUS = { NONE: 0, OPEN: 1, ACTIVE: 2, CLOSED: 3, CANCELLED: 4 } as const;
+
+export function useCircle(id?: bigint) {
+  const enabled = id !== undefined;
+  const base = { address: CONTRACTS.circles, abi: koloCirclesAbi } as const;
+  const q = useReadContracts({
+    contracts: enabled
+      ? [
+          { ...base, functionName: "getCircle", args: [id] },
+          { ...base, functionName: "getBasket", args: [id] },
+          { ...base, functionName: "getMembers", args: [id] },
+          { ...base, functionName: "getPayoutOrder", args: [id] },
+          { ...base, functionName: "circleName", args: [id] },
+        ]
+      : [],
+    query: { enabled, refetchInterval: 6_000 },
+  });
+
+  let circle: CircleView | undefined;
+  const c = q.data?.[0]?.result as
+    | {
+        organizer: Address;
+        contribution: bigint;
+        period: number;
+        maxMembers: number;
+        depositRounds: number;
+        memberCount: number;
+        rounds: number;
+        nextRound: number;
+        status: number;
+        firstDeadline: number;
+        usdcHeld: bigint;
+      }
+    | undefined;
+  if (enabled && c && c.status !== STATUS.NONE) {
+    const [idx, w] = (q.data?.[1]?.result as readonly [readonly number[], readonly number[]]) ?? [[], []];
+    circle = {
+      id: id!,
+      name: (q.data?.[4]?.result as string | undefined) || `Circle #${id}`,
+      organizer: c.organizer,
+      contribution: c.contribution,
+      period: Number(c.period),
+      maxMembers: Number(c.maxMembers),
+      depositRounds: Number(c.depositRounds),
+      memberCount: Number(c.memberCount),
+      rounds: Number(c.rounds),
+      nextRound: Number(c.nextRound),
+      status: Number(c.status),
+      firstDeadline: Number(c.firstDeadline),
+      usdcHeld: c.usdcHeld,
+      basket: idx.map((s, i) => ({ stockIdx: Number(s), weightBps: Number(w[i]) })),
+      members: [...((q.data?.[2]?.result as readonly Address[]) ?? [])],
+      order: [...((q.data?.[3]?.result as readonly Address[]) ?? [])],
+    };
+  }
+  return { circle, isLoading: q.isLoading, notFound: enabled && !q.isLoading && !circle, refetch: q.refetch };
+}
+
+export type MemberState = { isMember: boolean; owed: number; missed: number; paidMask: number; deposit: bigint };
+export type RoundState = { executed: boolean; finalized: boolean; pending: bigint; lastPaidAt: number };
+
+/** Member records for everyone + round records, for the rounds timeline and "who's paid" grid. */
+export function useCircleDetail(circle?: CircleView) {
+  const base = { address: CONTRACTS.circles, abi: koloCirclesAbi } as const;
+  const roundsCount = circle ? Math.max(circle.rounds, circle.memberCount) : 0;
+  const q = useReadContracts({
+    contracts: circle
+      ? [
+          ...circle.members.map((m) => ({ ...base, functionName: "getMember" as const, args: [circle.id, m] as const })),
+          ...Array.from({ length: roundsCount }, (_, r) => ({
+            ...base,
+            functionName: "getRound" as const,
+            args: [circle.id, BigInt(r)] as const,
+          })),
+          ...Array.from({ length: roundsCount }, (_, r) => ({
+            ...base,
+            functionName: "deadline" as const,
+            args: [circle.id, BigInt(r)] as const,
+          })),
+        ]
+      : [],
+    query: { enabled: Boolean(circle), refetchInterval: 6_000 },
+  });
+  const n = circle?.members.length ?? 0;
+  const members = new Map<Address, MemberState>();
+  circle?.members.forEach((m, i) => {
+    const r = q.data?.[i]?.result as
+      | { isMember: boolean; owed: number; missed: number; paidMask: number; deposit: bigint }
+      | undefined;
+    if (r)
+      members.set(m, {
+        isMember: r.isMember,
+        owed: Number(r.owed),
+        missed: Number(r.missed),
+        paidMask: Number(r.paidMask),
+        deposit: r.deposit,
+      });
+  });
+  const rounds: (RoundState & { deadline: number })[] = Array.from({ length: roundsCount }, (_, r) => {
+    const rd = q.data?.[n + r]?.result as
+      | { executed: boolean; finalized: boolean; pending: bigint; lastPaidAt: number }
+      | undefined;
+    const dl = q.data?.[n + roundsCount + r]?.result as bigint | undefined;
+    return {
+      executed: rd?.executed ?? false,
+      finalized: rd?.finalized ?? false,
+      pending: rd?.pending ?? 0n,
+      lastPaidAt: Number(rd?.lastPaidAt ?? 0),
+      deadline: Number(dl ?? 0),
+    };
+  });
+  return { members, rounds, refetch: q.refetch, isLoading: q.isLoading };
+}
+
+const joinedEvent = parseAbiItem("event MemberJoined(uint256 indexed id, address indexed member, uint256 deposit)");
+const paidEvent = parseAbiItem(
+  "event RoundPaid(uint256 indexed id, uint256 indexed round, address indexed recipient, uint256 usdcIn, uint256[] outs, bool held)",
+);
+
+/** Circles the user has joined (from MemberJoined events). The agent's indexer replaces this on mainnet. */
+export function useMyCircleIds(address?: Address) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["myCircles", address, CONTRACTS.circles],
+    enabled: Boolean(address && client),
+    refetchInterval: 10_000,
+    queryFn: async () => {
+      const logs = await client!.getLogs({
+        address: CONTRACTS.circles,
+        event: joinedEvent,
+        args: { member: address },
+        fromBlock: DEPLOY_BLOCK,
+      });
+      return [...new Set(logs.map((l) => l.args.id!))].sort((a, b) => Number(b - a));
+    },
+  });
+}
+
+/** Payout history for a circle, with tx hashes for Basescan links. */
+export function usePayouts(id?: bigint) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["payouts", id?.toString(), CONTRACTS.circles],
+    enabled: Boolean(id !== undefined && client),
+    refetchInterval: 10_000,
+    queryFn: async () => {
+      const logs = await client!.getLogs({
+        address: CONTRACTS.circles,
+        event: paidEvent,
+        args: { id },
+        fromBlock: DEPLOY_BLOCK,
+      });
+      return logs.map((l) => ({
+        round: Number(l.args.round),
+        recipient: l.args.recipient!,
+        usdcIn: l.args.usdcIn!,
+        outs: [...(l.args.outs ?? [])],
+        held: l.args.held!,
+        tx: l.transactionHash,
+      }));
+    },
+  });
+}
+
+/** Stock tokens in the user's own wallet (payouts land here). */
+export function useMyStocks(address?: Address) {
+  const q = useReadContracts({
+    contracts: address
+      ? STOCKS.map((s) => ({ address: s.token, abi: erc20Abi, functionName: "balanceOf" as const, args: [address] as const }))
+      : [],
+    query: { enabled: Boolean(address), refetchInterval: 8_000 },
+  });
+  return STOCKS.map((s, i) => ({ token: s.token, raw: (q.data?.[i]?.result as bigint | undefined) ?? 0n }));
+}
+
+/** Onboarding/eligibility acknowledgement, per device. */
+export const ONBOARDED_KEY = "kolo.onboarded.v1";
+export function isOnboarded(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(ONBOARDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}

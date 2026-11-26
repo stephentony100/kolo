@@ -256,6 +256,25 @@ export const koloCirclesAbi = [
   },
   {
     "type": "function",
+    "name": "circleName",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "claim",
     "inputs": [
       {
@@ -365,6 +384,11 @@ export const koloCirclesAbi = [
             "name": "organizerJoins",
             "type": "bool",
             "internalType": "bool"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "internalType": "string"
           }
         ]
       }
@@ -1422,6 +1446,12 @@ export const koloCirclesAbi = [
         "type": "uint16[]",
         "indexed": false,
         "internalType": "uint16[]"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
       }
     ],
     "anonymous": false
