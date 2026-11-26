@@ -12,6 +12,7 @@ import { DevBar } from "./DevBar";
 const NAV = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/circles/new", label: "New circle", icon: RingIcon },
+  { href: "/goals/new", label: "New goal", icon: TargetIcon },
   { href: "/deposit", label: "Add money", icon: PlusIcon },
 ];
 
@@ -44,7 +45,7 @@ export function AppShell({ children, title, back }: { children: ReactNode; title
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[480px] border-t border-line bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur"
         >
-          <ul className="grid grid-cols-3">
+          <ul className="grid grid-cols-4">
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = href === "/" ? path === "/" : path.startsWith(href);
               return (
@@ -79,6 +80,14 @@ function RingIcon({ active }: { active: boolean }) {
     <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
       <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 2.3" />
       {active && <circle cx="12" cy="12" r="3.5" fill="currentColor" />}
+    </svg>
+  );
+}
+function TargetIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="12" cy="12" r="4" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }

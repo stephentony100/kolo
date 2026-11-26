@@ -85,3 +85,20 @@
 **Post idea:** "Day 2, part 3: Kolo's agent now runs savings circles on its own. At each deadline it prices the pot against Coinbase's reference price for tokenized $NVDA/$AAPL on @base, buys only if the exchange is within 1%, and otherwise waits and tells you why. No AI touching money: deterministic keeper, receipts onchain."
 
 **Next:** goals and autosave screens, then mainnet with tiny caps (needs the paymaster URL and a go-ahead).
+
+## 2026-11-26 (cont.) — Day 2: personal goals
+
+**Goal:** the single-player layer from the brief (Target, Autosave, Lock), so people save between circle payouts too.
+
+**Done:**
+- **Create goal** (`/goals/new`): pick up to 4 stocks; optionally aim for 0.1–1 share (with today's cost and the beta limit shown), add money now, autosave $2/$5/$10 weekly to monthly, and lock for 3 months to 2 years (with a plain warning that prices can fall while locked). It all goes in one batch, so there's one confirmation on a smart wallet.
+- **Goal detail** (`/g/[id]`): what it's worth vs what you've put in, a progress bar toward the target, holdings, Add money, autosave (pause, resume, change, turn off, "approved for N more"), and withdraw-and-close (or "Locked until …").
+- **Home** lists goals and now counts stocks held in goals in "Saved in stocks". The nav gained "New goal".
+- The NAV-aware quote (Aero minus 10 bps, must clear the contract's Chainlink floor) moved to `shared/`. The app quotes your own deposits exactly as the agent quotes its buys, and when the market is closed it says so instead of letting a deposit fail.
+- The agent stops autosaving into a goal that has hit the $50 beta limit and tells the owner. It also serves `/goals` for the home screen.
+
+**Caught before it shipped:** the USDC approval to the vault is shared by all of a person's goals. Setting an exact approval for a manual deposit would have silently wiped another goal's autosave budget, so approvals are only ever raised by what an action needs (unit-tested). A target cost estimate now rounds up, so it never understates what a share costs.
+
+**Not yet verified:** a user's own wallet sending a vault deposit. That swap goes through Aero's fee hook, which reverted the agent's swaps on the bare gas estimate. Next step: check it on the fork, then on mainnet with $1.
+
+**Post idea:** "Kolo now has goals: 'save toward 0.25 of an NVDA share', autosave $5 a week, or lock it for a year. Same rule as the circles: every buy is checked against Coinbase's reference price for the tokenized stock on @base, and if the market's closed we wait instead of overpaying."

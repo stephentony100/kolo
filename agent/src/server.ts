@@ -33,6 +33,15 @@ export function startServer(getState: () => State, save: () => void) {
           .sort((a, b) => Number(b) - Number(a));
         return json(res, 200, { ids });
       }
+      if (req.method === "GET" && url.pathname === "/goals") {
+        const owner = (url.searchParams.get("owner") ?? "").toLowerCase();
+        if (!isAddress(owner)) return json(res, 400, { error: "owner must be an address" });
+        const ids = Object.values(state.goals)
+          .filter((g) => g.owner === owner)
+          .map((g) => g.id)
+          .sort((a, b) => Number(b) - Number(a));
+        return json(res, 200, { ids });
+      }
       if (req.method === "GET" && url.pathname === "/status") {
         // Why is something waiting? e.g. /status?key=circle:3:round:1
         const key = url.searchParams.get("key") ?? "";

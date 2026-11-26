@@ -7,6 +7,8 @@ import { APP_NAME } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Notice, Panel, StockMark } from "@/components/ui";
 import { Reminders } from "@/components/Reminders";
+import { useGoals, useMyGoalIds, type GoalView } from "@/hooks/useGoals";
+import { goalTitle, targetProgress } from "@/lib/goals";
 import { useKoloAuth } from "@/lib/auth";
 import { isOnboarded, STATUS, useCircle, useMyCircleIds, useMyStocks, useStocks, useUsdcBalance, useChainNow } from "@/hooks/useKolo";
 import { day, shares, usd, valueUsdc } from "@/lib/format";
@@ -78,6 +80,9 @@ function Home() {
   const { quotes, isLoading: pricesLoading } = useStocks();
   const { items: held, loaded } = useMyStocks(auth.address);
   const { data: circleIds } = useMyCircleIds(auth.address);
+  const { data: goalIds } = useMyGoalIds(auth.address);
+  const { goals, loaded: goalsLoaded } = useGoals(goalIds ?? []);
+  const openGoals = goals.filter((g) => !g.closed);
 
   useEffect(() => {
     if (!isOnboarded()) router.replace("/onboarding");
@@ -90,14 +95,19 @@ function Home() {
     })
     .filter((p) => p.raw > 0n)
     .sort((a, b) => Number(b.value - a.value));
-  const stockValue = positions.reduce((s, p) => s + p.value, 0n);
+  // Stocks in the person's own account plus stocks held for them in their goals.
+  const goalValue = openGoals.reduce(
+    (s, g) => s + g.basket.reduce((v, b, i) => v + (quotes[b.stockIdx]?.price ? valueUsdc(g.balances[i] ?? 0n, quotes[b.stockIdx].price!) : 0n), 0n),
+    0n,
+  );
+  const stockValue = positions.reduce((s, p) => s + p.value, 0n) + goalValue;
 
   return (
     <AppShell>
       <Panel className="mt-2">
         <p className="text-muted">Saved in stocks</p>
-        <p className="mt-1 font-display text-[44px] font-extrabold leading-none tabular" aria-busy={!loaded || pricesLoading}>
-          {loaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-adire-50 align-middle" />}
+        <p className="mt-1 font-display text-[44px] font-extrabold leading-none tabular" aria-busy={!loaded || !goalsLoaded || pricesLoading}>
+          {loaded && goalsLoaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-adire-50 align-middle" />}
         </p>
         <p className="mt-3 text-[15px] text-muted">
           Plus <span className="font-bold text-ink tabular">{usd(usdc)}</span> USDC ready to save.{" "}
@@ -126,7 +136,33 @@ function Home() {
         </Panel>
       )}
 
-      {circleIds && circleIds.length > 0 && <Reminders address={auth.address} />}
+      <h2 className="mt-8 mb-3 text-xl font-bold">Your goals</h2>
+      {openGoals.length > 0 ? (
+        <ul className="space-y-3">
+          {openGoals.map((g) => (
+            <li key={g.id.toString()}>
+              <GoalCard goal={g} />
+            </li>
+          ))}
+          <li>
+            <Link href="/goals/new" className="block py-1 text-center font-bold text-adire-600">
+              Start another goal
+            </Link>
+          </li>
+        </ul>
+      ) : (
+        <Panel>
+          <p className="font-bold">Save on your own too</p>
+          <p className="mt-1 text-muted">Aim for a share of NVDA, autosave a few dollars a week, or lock savings away.</p>
+          <div className="mt-4">
+            <ButtonLink href="/goals/new" variant="secondary">
+              Start a goal
+            </ButtonLink>
+          </div>
+        </Panel>
+      )}
+
+      {((circleIds && circleIds.length > 0) || openGoals.some((g) => g.autosave.active)) && <Reminders address={auth.address} />}
 
       {positions.length > 0 && (
         <>
@@ -186,6 +222,39 @@ function CircleCard({ id }: { id: bigint }) {
         <p className="font-display text-xl font-bold tabular">{usd(circle.contribution, { cents: false })}</p>
       </div>
       {dueSoon && <p className="mt-3 text-[14px] font-bold text-[#6b4a0c]">Contribution due soon</p>}
+    </Link>
+  );
+}
+
+function GoalCard({ goal }: { goal: GoalView }) {
+  const { quotes } = useStocks();
+  const now = useChainNow();
+  const tickers = goal.basket.map((b) => quotes[b.stockIdx]?.ticker ?? "");
+  const value = goal.basket.reduce(
+    (v, b, i) => v + (quotes[b.stockIdx]?.price ? valueUsdc(goal.balances[i] ?? 0n, quotes[b.stockIdx].price!) : 0n),
+    0n,
+  );
+  const p = goal.targetShares > 0n ? targetProgress(goal.sharesUI[0] ?? 0n, goal.targetShares) : undefined;
+  const sub = [
+    goal.autosave.amount > 0n ? (goal.autosave.active ? `Autosave ${usd(goal.autosave.amount)}` : "Autosave paused") : null,
+    goal.unlockTime > now ? "Locked" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <Link href={`/g/${goal.id}`} className="block rounded-3xl bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-lg font-bold">{goalTitle(tickers, goal.targetShares)}</p>
+          {sub && <p className="text-[15px] text-muted">{sub}</p>}
+        </div>
+        <p className="font-display text-xl font-bold tabular">{usd(value)}</p>
+      </div>
+      {p !== undefined && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-adire-50" aria-hidden>
+          <div className="h-full rounded-full bg-adire-800" style={{ width: `${p * 100}%` }} />
+        </div>
+      )}
     </Link>
   );
 }

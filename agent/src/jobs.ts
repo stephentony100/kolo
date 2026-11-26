@@ -140,6 +140,18 @@ export async function runAutosaves(state: State, outbox: Outbox, now: number) {
       const a = await publicClient.readContract({ ...V, functionName: "getAutosave", args: [id] });
       if (!a.active || now < Number(a.nextDueAt)) continue;
       const owner = g.owner as Address;
+      // The vault rejects deposits past the per-goal beta cap; say so instead of retrying forever.
+      const [goal, perCap] = await Promise.all([
+        publicClient.readContract({ ...V, functionName: "getGoal", args: [id] }),
+        publicClient.readContract({ ...V, functionName: "perCap" }),
+      ]);
+      if (goal.usdcIn + a.amount > perCap) {
+        const reason = `This goal has reached the $${usdc(perCap)} beta limit, so autosave has stopped adding to it.`;
+        if (state.waiting[key]?.reason !== reason)
+          outbox.push(owner, `autosave-cap:${g.id}`, { title: "Goal reached the beta limit", body: reason, url: `/g/${g.id}` });
+        setWaiting(state, key, reason, now);
+        continue;
+      }
       const [bal, allowance] = await Promise.all([
         publicClient.readContract({ address: BASE_MAINNET.USDC, abi: erc20Abi, functionName: "balanceOf", args: [owner] }),
         publicClient.readContract({ address: BASE_MAINNET.USDC, abi: erc20Abi, functionName: "allowance", args: [owner, config.vault] }),
@@ -147,7 +159,7 @@ export async function runAutosaves(state: State, outbox: Outbox, now: number) {
       if (bal < a.amount || allowance < a.amount) {
         const reason = bal < a.amount ? "Not enough USDC for this autosave." : "Autosave approval used up. Renew it in the app.";
         if (state.waiting[key]?.reason !== reason)
-          outbox.push(owner, `autosave-skip:${g.id}:${a.nextDueAt}`, { title: "Autosave skipped", body: reason, url: "/" });
+          outbox.push(owner, `autosave-skip:${g.id}:${a.nextDueAt}`, { title: "Autosave skipped", body: reason, url: `/g/${g.id}` });
         setWaiting(state, key, reason, now);
         continue;
       }

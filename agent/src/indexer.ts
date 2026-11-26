@@ -150,7 +150,7 @@ function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean
         outbox.push(String(a.owner), `autosave:${id}:${log.transactionHash}`, {
           title: "Autosave done",
           body: `$${usdc(a.usdcIn as bigint)} went into your goal as stocks.`,
-          url: `/`,
+          url: `/g/${id}`,
         });
       break;
   }

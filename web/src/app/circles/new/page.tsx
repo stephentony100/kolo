@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { decodeEventLog, encodeFunctionData } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
-import { Button, ButtonLink, Notice, Panel, Row, StockMark } from "@/components/ui";
-import { PriceStatus } from "@/components/PriceStatus";
+import { Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
+import { StockPicker, equalWeights } from "@/components/StockPicker";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
 import { approveExact, type KoloCall } from "@/lib/calls";
@@ -48,15 +48,7 @@ export default function NewCirclePage() {
   const fits = maxMembers >= 2 && contribution >= 1;
   const pot = contribution * memberCount;
 
-  const weights = useMemo(() => {
-    const n = picked.length;
-    const base = Math.floor(10_000 / n);
-    return picked.map((_, i) => (i === n - 1 ? 10_000 - base * (n - 1) : base));
-  }, [picked]);
-
-  function toggleStock(i: number) {
-    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length >= 4 ? p : [...p, i]));
-  }
+  const weights = useMemo(() => equalWeights(picked.length), [picked]);
 
   const contributionRaw = BigInt(Math.round(contribution * 1e6));
   const depositRaw = contributionRaw * BigInt(depositRounds);
@@ -244,33 +236,7 @@ export default function NewCirclePage() {
 
       <h2 className="mt-8 font-bold">What the pot buys</h2>
       <p className="text-[14px] text-muted">Pick up to 4. The pot is split equally between them.</p>
-      <ul className="mt-3 divide-y divide-line rounded-3xl bg-white">
-        {quotes.map((q) => {
-          const on = picked.includes(q.index);
-          return (
-            <li key={q.token}>
-              <button
-                type="button"
-                onClick={() => toggleStock(q.index)}
-                aria-pressed={on}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left"
-              >
-                <StockMark ticker={q.ticker} size={36} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{q.name}</span>
-                  <PriceStatus quote={q} now={now} />
-                </span>
-                <span
-                  className={`grid size-6 place-items-center rounded-full border-2 ${on ? "border-adire-800 bg-adire-800 text-white" : "border-line"}`}
-                  aria-hidden
-                >
-                  {on && "✓"}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <StockPicker quotes={quotes} now={now} picked={picked} onChange={setPicked} />
 
       <div className="sticky bottom-24 mt-6 space-y-2">
         {!fits && <Notice tone="error">During the beta, circles are limited to $50 in total. Lower the amount.</Notice>}

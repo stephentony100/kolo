@@ -1,5 +1,6 @@
 // Pure decision logic for the keeper. No I/O, so it is unit-tested directly (test/decide.test.ts).
 // Mirrors the contract's timing rules in KoloCircles.sol.
+import { classifyRevert, splitPot } from "../../shared/src/pricing.ts";
 
 export const GRACE_PERIOD = 48 * 3600;
 export const EXECUTOR_WINDOW = 6 * 3600;
@@ -65,20 +66,9 @@ export function dueReminders(
   return out;
 }
 
-/** Turn a contract revert into the reason we show users while a payout waits. */
+/** The reason shown to users while a payout waits (shared with the web app). */
 export function waitingReason(err: string): string {
-  if (/StalePrice/.test(err)) return "US market closed. Waiting for a fresh price before buying.";
-  if (/OraclePaused/.test(err)) return "Coinbase paused this stock's price for a corporate action. Waiting until it clears.";
-  if (/BadPrice/.test(err)) return "The price feed returned an invalid price. Waiting.";
-  return err.split("\n")[0].slice(0, 160);
+  return classifyRevert(err).reason;
 }
 
-/** Split a pot across basket weights exactly like KoloBase._buyBasket (remainder to the last entry). */
-export function splitPot(pot: bigint, weightsBps: number[]): bigint[] {
-  let spent = 0n;
-  return weightsBps.map((w, i) => {
-    const part = i === weightsBps.length - 1 ? pot - spent : (pot * BigInt(w)) / 10_000n;
-    spent += part;
-    return part;
-  });
-}
+export { splitPot };
