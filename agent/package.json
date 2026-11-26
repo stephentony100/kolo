@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@kolo/shared": "workspace:*",
     "ox": "^1.8.21",
     "viem": "^2",

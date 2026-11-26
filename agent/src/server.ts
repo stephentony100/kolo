@@ -57,6 +57,10 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
           .sort((a, b) => Number(b) - Number(a));
         return json(res, 200, { ids });
       }
+      if (req.method === "GET" && url.pathname === "/recap") {
+        const id = url.searchParams.get("circle") ?? "";
+        return json(res, 200, { recap: state.recaps?.[id] ?? null });
+      }
       if (req.method === "GET" && url.pathname === "/status") {
         // Why is something waiting? e.g. /status?key=circle:3:round:1
         const key = url.searchParams.get("key") ?? "";

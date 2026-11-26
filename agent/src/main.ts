@@ -6,7 +6,7 @@ import { config } from "./config.ts";
 import { executorAddress, publicClient } from "./chain.ts";
 import { loadState, saveState } from "./store.ts";
 import { syncIndex } from "./indexer.ts";
-import { runAutosaves, runCircles } from "./jobs.ts";
+import { runAutosaves, runCircles, runRecaps } from "./jobs.ts";
 import { Outbox, flush } from "./notify.ts";
 import { startServer } from "./server.ts";
 import { AlertSender, evaluate, type Health } from "./alerts.ts";
@@ -26,6 +26,7 @@ async function tick() {
   if (n) log("index", `${n} new events, at block ${state.lastBlock}`);
   await runCircles(state, outbox, now);
   await runAutosaves(state, outbox, now);
+  await runRecaps(state, outbox, now);
   await flush(state, outbox, now);
   state.lastTick = now;
   save();

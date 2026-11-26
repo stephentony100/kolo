@@ -127,6 +127,10 @@ export default function NewCirclePage() {
             the circle ends.
           </Notice>
           <Notice tone="warn">Payouts are bought as tokenized stocks. Their value can go down as well as up.</Notice>
+          <Notice>
+            You set the payout order before starting. People paid early are trusted most: if they stop paying
+            afterwards, only their deposit covers it. Invite people you know.
+          </Notice>
           {joins && depositRaw > 0n && balance !== undefined && balance < depositRaw && (
             <Notice tone="error">
               You need {usd(depositRaw)} USDC for your own deposit. <a href="/deposit" className="underline">Add USDC</a>

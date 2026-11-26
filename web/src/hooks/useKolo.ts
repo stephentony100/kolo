@@ -308,3 +308,16 @@ export function useClaimables(address?: Address) {
   });
   return tokens.map((t, i) => ({ token: t, amount: (q.data?.[i]?.result as bigint | undefined) ?? 0n })).filter((x) => x.amount > 0n);
 }
+
+/** The agent's latest weekly recap for a circle (Claude-written or a plain template). */
+export function useRecap(id?: bigint) {
+  return useQuery({
+    queryKey: ["recap", id?.toString()],
+    enabled: Boolean(id !== undefined && AGENT_URL),
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const r = await fetch(`${AGENT_URL}/recap?circle=${id}`);
+      return ((await r.json()).recap as { text: string; ai: boolean; at: number } | null) ?? null;
+    },
+  });
+}

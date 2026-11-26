@@ -110,6 +110,18 @@ function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean
       break;
     case "RoundPaid": {
       state.stats.roundsPaidOut++;
+      if (c) {
+        c.payouts = [
+          ...(c.payouts ?? []),
+          {
+            round: Number(a.round),
+            usdcIn: String(a.usdcIn),
+            outs: (a.outs as bigint[]).map(String),
+            held: Boolean(a.held),
+            ts,
+          },
+        ].slice(-20);
+      }
       state.stats.usdcSwapped = addBig(state.stats.usdcSwapped, a.usdcIn as bigint);
       const round = Number(a.round) + 1;
       const recipient = String(a.recipient).toLowerCase();

@@ -9,6 +9,8 @@ import { usdc } from "./indexer.ts";
 import type { Outbox } from "./notify.ts";
 import type { State } from "./store.ts";
 import { log } from "./log.ts";
+import { writeRecap, type RecapFacts } from "./recap.ts";
+import { STOCKS } from "../../shared/src/stocks.ts";
 
 const C = { address: config.circles, abi: koloCirclesAbi } as const;
 
@@ -196,4 +198,70 @@ export async function runAutosaves(state: State, outbox: Outbox, now: number) {
       log("vault", `autosave goal ${g.id}: error: ${(e as Error).message.split("\n")[0]}`);
     }
   }
+}
+
+const WEEK = 7 * 86400;
+
+/** Once a week per running circle: a short recap of what the pot bought, pushed to every member. */
+export async function runRecaps(state: State, outbox: Outbox, now: number) {
+  state.recaps ??= {};
+  for (const circle of Object.values(state.circles)) {
+    if (circle.status !== "active") continue;
+    const last = state.recaps[circle.id]?.at ?? circle.createdAt;
+    if (now - last < WEEK) continue;
+    try {
+      const id = BigInt(circle.id);
+      const [c, [idx]] = await Promise.all([
+        publicClient.readContract({ ...C, functionName: "getCircle", args: [id] }),
+        publicClient.readContract({ ...C, functionName: "getBasket", args: [id] }),
+      ]);
+      if (Number(c.firstDeadline) === 0 || now < Number(c.firstDeadline)) continue; // nothing to recap yet
+      const nextRound = Number(c.nextRound);
+      const rounds = Number(c.rounds);
+      let next: RecapFacts["next"];
+      if (nextRound < rounds) {
+        const dl = await publicClient.readContract({ ...C, functionName: "deadline", args: [id, BigInt(nextRound)] });
+        let paid = 0;
+        for (const m of circle.members) {
+          if (await publicClient.readContract({ ...C, functionName: "hasPaid", args: [id, BigInt(nextRound), m as Address] })) paid++;
+        }
+        next = { round: nextRound + 1, dueDay: dayLabel(Number(dl)), paid };
+      }
+      const facts: RecapFacts = {
+        circleName: circle.name,
+        contribution: Number(c.contribution) / 1e6,
+        members: circle.members.length,
+        rounds,
+        payouts: (circle.payouts ?? [])
+          .filter((p) => now - p.ts < WEEK)
+          .map((p) => ({
+            round: p.round + 1,
+            position: p.round + 1,
+            usd: Number(p.usdcIn) / 1e6,
+            bought: idx.map((s, i) => ({ ticker: STOCKS[s].ticker, shares: Number(p.outs[i] ?? 0) / 1e8 })),
+            held: p.held,
+          })),
+        next,
+        finished: nextRound >= rounds,
+      };
+      const recap = await writeRecap(facts);
+      state.recaps[circle.id] = { ...recap, at: now };
+      log("recap", `circle ${circle.id} (${recap.ai ? "AI" : "template"}): ${recap.text}`);
+      for (const m of circle.members) {
+        outbox.push(m, `recap:${circle.id}:${Math.floor(now / WEEK)}`, {
+          title: `Your week in ${circle.name}`,
+          body: recap.text.length > 180 ? recap.text.slice(0, 177) + "…" : recap.text,
+          url: `/c/${circle.id}`,
+        });
+      }
+    } catch (e) {
+      log("recap", `circle ${circle.id}: ${(e as Error).message.split("\n")[0]}`);
+    }
+  }
+}
+
+function dayLabel(ts: number): string {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(ts * 1000),
+  );
 }

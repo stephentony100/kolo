@@ -21,6 +21,7 @@ import {
   usePayouts,
   useStocks,
   useUsdcBalance,
+  useRecap,
   useWaitingReason,
   type CircleView,
   type MemberState,
@@ -177,6 +178,12 @@ function OpenCircle({
         </RotationRing>
       </div>
       <Terms circle={circle} />
+      {!isMember && (
+        <p className="mt-3 px-1 text-[14px] text-muted">
+          Like any ajo, this works on trust: someone paid early who then stops paying is only covered by their
+          deposit. Join circles with people you know.
+        </p>
+      )}
 
       {!isMember && (
         <ActionBar withNav={auth.status === "signed-in"}>
@@ -504,6 +511,7 @@ function ActiveCircle({
         </div>
       )}
 
+      <WeeklyRecap id={circle.id} />
       <Terms circle={circle} />
       <Rounds circle={circle} detail={detail} me={me} now={now} />
       <Members circle={circle} detail={detail} me={me} />
@@ -655,5 +663,17 @@ function PayoutHistory({ circle, me }: { circle: CircleView; me?: Address }) {
         ))}
       </Panel>
     </>
+  );
+}
+
+function WeeklyRecap({ id }: { id: bigint }) {
+  const { data } = useRecap(id);
+  if (!data) return null;
+  return (
+    <Panel className="mt-4">
+      <p className="text-[14px] font-bold text-muted">This week in your circle</p>
+      <p className="mt-1">{data.text}</p>
+      {data.ai && <p className="mt-2 text-[12px] text-muted">Written by Kolo&apos;s assistant from your circle&apos;s onchain activity.</p>}
+    </Panel>
   );
 }

@@ -12,6 +12,8 @@ export type CircleIndex = {
   status: "open" | "active" | "closed" | "cancelled" | "abandoned";
   contribution: string;
   createdAt: number;
+  /** Recent payouts (last 20), for the weekly recap. */
+  payouts?: { round: number; usdcIn: string; outs: string[]; held: boolean; ts: number }[];
 };
 
 export type GoalIndex = { id: string; owner: string; autosave: boolean };
@@ -41,6 +43,8 @@ export type State = {
   sent: Record<string, number>;
   /** current "waiting" reason per job key, e.g. "circle:3:round:1" -> "US market closed..." */
   waiting: Record<string, { reason: string; since: number }>;
+  /** Latest weekly recap per circle. */
+  recaps?: Record<string, { text: string; ai: boolean; at: number }>;
   lastTick?: number;
 };
 

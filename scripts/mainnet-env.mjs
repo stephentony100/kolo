@@ -37,5 +37,6 @@ VAPID_SUBJECT=mailto:you@example.com
 WEB_ORIGIN=${appOrigin}
 DATA_DIR=/data
 TICK_SECONDS=60
+ANTHROPIC_API_KEY=<optional: Claude-written weekly circle recaps; a plain template is used without it>
 ALERT_WEBHOOK_URL=<optional: Discord or Slack incoming webhook for operator alerts>
 `);
