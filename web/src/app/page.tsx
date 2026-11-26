@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { APP_NAME } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Notice, Panel, StockMark } from "@/components/ui";
+import { Reminders } from "@/components/Reminders";
 import { useKoloAuth } from "@/lib/auth";
 import { isOnboarded, STATUS, useCircle, useMyCircleIds, useMyStocks, useStocks, useUsdcBalance, useChainNow } from "@/hooks/useKolo";
 import { day, shares, usd, valueUsdc } from "@/lib/format";
@@ -74,8 +75,8 @@ function Home() {
   const auth = useKoloAuth();
   const router = useRouter();
   const { data: usdc } = useUsdcBalance(auth.address);
-  const { quotes } = useStocks();
-  const held = useMyStocks(auth.address);
+  const { quotes, isLoading: pricesLoading } = useStocks();
+  const { items: held, loaded } = useMyStocks(auth.address);
   const { data: circleIds } = useMyCircleIds(auth.address);
 
   useEffect(() => {
@@ -95,7 +96,9 @@ function Home() {
     <AppShell>
       <Panel className="mt-2">
         <p className="text-muted">Saved in stocks</p>
-        <p className="mt-1 font-display text-[44px] font-extrabold leading-none tabular">{usd(stockValue)}</p>
+        <p className="mt-1 font-display text-[44px] font-extrabold leading-none tabular" aria-busy={!loaded || pricesLoading}>
+          {loaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-adire-50 align-middle" />}
+        </p>
         <p className="mt-3 text-[15px] text-muted">
           Plus <span className="font-bold text-ink tabular">{usd(usdc)}</span> USDC ready to save.{" "}
           <Link href="/deposit" className="font-bold text-adire-600">
@@ -123,6 +126,8 @@ function Home() {
         </Panel>
       )}
 
+      {circleIds && circleIds.length > 0 && <Reminders address={auth.address} />}
+
       {positions.length > 0 && (
         <>
           <h2 className="mt-8 mb-3 text-xl font-bold">Your stocks</h2>
@@ -144,6 +149,11 @@ function Home() {
           </p>
         </>
       )}
+      <p className="mt-10 text-center text-[14px]">
+        <Link href="/stats" className="text-muted underline underline-offset-4">
+          Kolo in numbers
+        </Link>
+      </p>
     </AppShell>
   );
 }

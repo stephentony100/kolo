@@ -25,6 +25,18 @@ export const CONTRACTS = {
   usdc: BASE_MAINNET.USDC,
 } as const;
 
+/** Kolo agent API (index, stats, push subscriptions). */
+export const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? "";
+
+/**
+ * Gas sponsorship goes through our own /api/paymaster proxy (the CDP URL never reaches the browser).
+ * Absolute URL because the Base Account popup calls it from keys.coinbase.com.
+ */
+export function paymasterProxyUrl(): string | undefined {
+  if (process.env.NEXT_PUBLIC_SPONSORED !== "1" || typeof window === "undefined") return undefined;
+  return `${window.location.origin}/api/paymaster`;
+}
+
 export const DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_DEPLOY_BLOCK ?? "0");
 
 export const basescanTx = (hash: string) => `https://basescan.org/tx/${hash}`;

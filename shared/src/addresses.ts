@@ -34,6 +34,12 @@ export const BASE_MAINNET = {
   MULTICALL3: "0xcA11bde05977b3631167028862bE2a173976CA11",
 } as const satisfies Record<string, Address>;
 
+// ERC-8021 Builder Code. Issued 2026-11-26 by POST https://api.base.dev/v1/agents/builder-codes for the
+// agent executor wallet 0xbebDCeFf3Cf4b2a11CdF68655b612B6df78b293C (same address always returns the same code).
+// Attribution doesn't depend on the onchain registry (minting is paused). Link it to a Dashboard project later.
+export const BUILDER_CODE = "bc_rr5smzgt";
+export const EXECUTOR_ADDRESS: Address = "0xbebDCeFf3Cf4b2a11CdF68655b612B6df78b293C";
+
 // Tokenized Stocks API (public, no key). Note: some local DNS resolvers fail on api.coinbase.com;
 // it resolves fine via public DNS (e.g. 1.1.1.1).
 export const TOKENIZED_STOCKS_API = "https://api.coinbase.com/v1/tokenized-stocks";

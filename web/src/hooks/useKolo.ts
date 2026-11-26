@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useBlock, usePublicClient, useReadContract, useReadContracts } from "wagmi";
 import { erc20Abi, parseAbi, parseAbiItem, type Address } from "viem";
 import { koloCirclesAbi, stockByToken, STOCKS, type Stock } from "@kolo/shared";
-import { CONTRACTS, DEPLOY_BLOCK } from "@/lib/chain";
+import { AGENT_URL, CONTRACTS, DEPLOY_BLOCK } from "@/lib/chain";
 
 const multiplierAbi = parseAbi(["function uiMultiplier() view returns (uint256)"]);
 
@@ -211,7 +211,7 @@ const paidEvent = parseAbiItem(
   "event RoundPaid(uint256 indexed id, uint256 indexed round, address indexed recipient, uint256 usdcIn, uint256[] outs, bool held)",
 );
 
-/** Circles the user has joined (from MemberJoined events). The agent's indexer replaces this on mainnet. */
+/** Circles the user has joined: from the agent's index, falling back to MemberJoined logs if it is unreachable. */
 export function useMyCircleIds(address?: Address) {
   const client = usePublicClient();
   return useQuery({
@@ -219,6 +219,12 @@ export function useMyCircleIds(address?: Address) {
     enabled: Boolean(address && client),
     refetchInterval: 10_000,
     queryFn: async () => {
+      if (AGENT_URL) {
+        try {
+          const r = await fetch(`${AGENT_URL}/circles?member=${address}`);
+          if (r.ok) return ((await r.json()).ids as string[]).map((x) => BigInt(x));
+        } catch {}
+      }
       const logs = await client!.getLogs({
         address: CONTRACTS.circles,
         event: joinedEvent,
@@ -264,7 +270,8 @@ export function useMyStocks(address?: Address) {
       : [],
     query: { enabled: Boolean(address), refetchInterval: 8_000 },
   });
-  return STOCKS.map((s, i) => ({ token: s.token, raw: (q.data?.[i]?.result as bigint | undefined) ?? 0n }));
+  const items = STOCKS.map((s, i) => ({ token: s.token, raw: (q.data?.[i]?.result as bigint | undefined) ?? 0n }));
+  return { items, loaded: q.isSuccess };
 }
 
 /** Onboarding/eligibility acknowledgement, per device. */
@@ -275,4 +282,17 @@ export function isOnboarded(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Why a round's payout is waiting (e.g. market closed), as reported by the agent. */
+export function useWaitingReason(key?: string) {
+  return useQuery({
+    queryKey: ["waiting", key],
+    enabled: Boolean(key && AGENT_URL),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const r = await fetch(`${AGENT_URL}/status?key=${encodeURIComponent(key!)}`);
+      return ((await r.json()).waiting as { reason: string; since: number } | null) ?? null;
+    },
+  });
 }

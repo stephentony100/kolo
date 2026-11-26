@@ -35,6 +35,7 @@ if (cmd === "env") {
     `NEXT_PUBLIC_DEPLOY_BLOCK=${d.fromBlock}`,
     "# throwaway code so the local fork exercises the ERC-8021 suffix path",
     "NEXT_PUBLIC_BUILDER_CODE=bc_kolo_local",
+    "NEXT_PUBLIC_AGENT_URL=http://localhost:8787",
     "",
   ].join("\n");
   fs.writeFileSync(new URL("../../web/.env.local", import.meta.url), env);

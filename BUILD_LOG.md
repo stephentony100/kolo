@@ -59,3 +59,29 @@
 **Post idea:** "Day 2 of Kolo, night shift: the app is alive. Open a WhatsApp link, tap Join, and your ajo pot arrives as real tokenized $NVDA and $AAPL on @base (mainnet fork for now). [screen recording]"
 
 **Next:** the agent (round execution, notifications), goals/autosave UI, then mainnet with tiny caps.
+
+## 2026-11-26 (cont.) — Day 2: the agent
+
+**Goal:** circles and autosaves that run themselves, safely, and tell people what's happening.
+
+**Done:**
+- `agent/`: one always-on Node process.
+  - It indexes contract events and decides each circle's next step: finalize after grace, execute at the deadline, settle late payments, close.
+  - It runs due autosaves and sends web-push notifications.
+  - It serves a small API for "my circles", `/stats` and "why is my payout waiting".
+- **NAV-aware execution:** every buy is quoted on Aero, then checked against Coinbase's Chainlink reference price.
+  - If the market is closed, the price is paused, or the exchange is more than 1% off, it waits and says why ("US market closed. Waiting for a fresh price before buying.").
+- On a Base fork, the agent ran a circle by itself:
+  - It finalized round 1 after the grace period.
+  - It reminded only the member who hadn't paid, executed round 2 at the deadline ($10 → NVDA + AAPL), then used that member's deposit to cover their miss.
+  - It ran a $5/week autosave into NVDA.
+- Got our Builder Code (`bc_rr5smzgt`) from Base's no-login API for the agent's wallet. Verified in raw calldata that the agent's own transactions carry it.
+- Web:
+  - Gas sponsorship now goes through our own `/api/paymaster` proxy. CDP's docs say the paymaster URL must never reach the browser. The proxy only sponsors Kolo contracts, USDC approvals to them, and small USDC transfers, and it rate-limits per IP.
+  - New "Turn on reminders" opt-in (with the iPhone "Add to Home Screen" hint).
+  - Payout-waiting reasons now show in the app.
+  - New public `/stats` page.
+
+**Post idea:** "Day 2, part 3: Kolo's agent now runs savings circles on its own. At each deadline it prices the pot against Coinbase's reference price for tokenized $NVDA/$AAPL on @base, buys only if the exchange is within 1%, and otherwise waits and tells you why. No AI touching money: deterministic keeper, receipts onchain."
+
+**Next:** goals and autosave screens, then mainnet with tiny caps (needs the paymaster URL and a go-ahead).

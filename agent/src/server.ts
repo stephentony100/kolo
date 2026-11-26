@@ -1,0 +1,123 @@
+import http from "node:http";
+import { isAddress } from "viem";
+import { config } from "./config.ts";
+import type { PushSub, State } from "./store.ts";
+import { log } from "./log.ts";
+
+const MAX_BODY = 8_192;
+const MAX_SUBS_PER_ADDRESS = 5;
+
+/**
+ * Small read API for the web app + push subscription endpoint. No framework, no auth: everything here is
+ * either public onchain data or a browser asking to be notified about an address's (public) activity.
+ */
+export function startServer(getState: () => State, save: () => void) {
+  const server = http.createServer(async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", config.webOrigin);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "content-type");
+    if (req.method === "OPTIONS") return end(res, 204);
+    const url = new URL(req.url ?? "/", "http://x");
+    const state = getState();
+
+    try {
+      if (req.method === "GET" && url.pathname === "/health") {
+        return json(res, 200, { ok: true, lastBlock: state.lastBlock, lastTick: state.lastTick ?? null });
+      }
+      if (req.method === "GET" && url.pathname === "/circles") {
+        const member = (url.searchParams.get("member") ?? "").toLowerCase();
+        if (!isAddress(member)) return json(res, 400, { error: "member must be an address" });
+        const ids = Object.values(state.circles)
+          .filter((c) => c.members.includes(member) || c.organizer === member)
+          .map((c) => c.id)
+          .sort((a, b) => Number(b) - Number(a));
+        return json(res, 200, { ids });
+      }
+      if (req.method === "GET" && url.pathname === "/status") {
+        // Why is something waiting? e.g. /status?key=circle:3:round:1
+        const key = url.searchParams.get("key") ?? "";
+        return json(res, 200, { waiting: state.waiting[key] ?? null });
+      }
+      if (req.method === "GET" && url.pathname === "/stats") {
+        const s = state.stats;
+        return json(res, 200, {
+          wallets: s.wallets.length,
+          circlesCreated: s.circlesCreated,
+          membersJoined: s.membersJoined,
+          contributions: s.contributions,
+          usdcContributed: s.usdcContributed,
+          roundsPaidOut: s.roundsPaidOut,
+          usdcSwapped: s.usdcSwapped,
+          goalsCreated: s.goalsCreated,
+          autosavesSet: s.autosavesSet,
+          vaultDeposits: s.vaultDeposits,
+          usdcSaved: s.usdcSaved,
+          activeCircles: Object.values(state.circles).filter((c) => c.status === "active").length,
+          updatedAt: state.lastTick ?? null,
+        });
+      }
+      if (req.method === "GET" && url.pathname === "/push/key") {
+        return json(res, 200, { publicKey: config.vapid?.publicKey ?? null });
+      }
+      if (req.method === "POST" && url.pathname === "/push/subscribe") {
+        const body = await readJson(req);
+        const address = String(body?.address ?? "").toLowerCase();
+        const sub = body?.subscription as PushSub | undefined;
+        if (!isAddress(address) || !sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) {
+          return json(res, 400, { error: "address and a valid push subscription are required" });
+        }
+        const list = (state.subscriptions[address] ?? []).filter((s) => s.endpoint !== sub.endpoint);
+        list.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
+        state.subscriptions[address] = list.slice(-MAX_SUBS_PER_ADDRESS);
+        save();
+        log("api", `push subscription for ${address}`);
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "POST" && url.pathname === "/push/unsubscribe") {
+        const body = await readJson(req);
+        const endpoint = String(body?.endpoint ?? "");
+        for (const a of Object.keys(state.subscriptions)) {
+          state.subscriptions[a] = state.subscriptions[a].filter((s) => s.endpoint !== endpoint);
+        }
+        save();
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 404, { error: "not found" });
+    } catch (e) {
+      return json(res, 400, { error: (e as Error).message });
+    }
+  });
+  server.listen(config.port, () => log("api", `listening on :${config.port}`));
+  return server;
+}
+
+function json(res: http.ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+function end(res: http.ServerResponse, status: number) {
+  res.writeHead(status);
+  res.end();
+}
+
+function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new Error("body too large"));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+      } catch {
+        reject(new Error("invalid JSON"));
+      }
+    });
+  });
+}

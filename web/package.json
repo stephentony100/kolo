@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check:writes": "node scripts/check-writes.mjs"
+    "check:writes": "node scripts/check-writes.mjs",
+    "test": "node --import ./test/ts-resolve.mjs --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@base-org/account": "^2.6.0",

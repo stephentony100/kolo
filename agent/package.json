@@ -10,10 +10,22 @@
     "spike:quotes": "node scripts/quote-vs-nav.ts",
     "spike:simulate": "node scripts/simulate-flow.ts",
     "spike:oracle": "node scripts/oracle-registry.ts",
-    "verify:stocks": "node scripts/verify-stocks.ts"
+    "verify:stocks": "node scripts/verify-stocks.ts",
+    "start": "node src/main.ts",
+    "start:local": "node src/main.ts --local",
+    "once": "node src/main.ts --local --once",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@kolo/shared": "workspace:*",
-    "viem": "^2"
+    "ox": "^1.8.21",
+    "viem": "^2",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.10",
+    "@types/web-push": "^3.6.4",
+    "typescript": "^7.0.2"
   }
 }

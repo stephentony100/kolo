@@ -5,8 +5,7 @@ import { useCapabilities, useChainId, useSendCalls } from "wagmi";
 import type { Hex } from "viem";
 import { requireDataSuffix } from "../lib/attribution";
 import type { KoloCall } from "../lib/calls";
-
-const PAYMASTER_URL = process.env.NEXT_PUBLIC_PAYMASTER_URL;
+import { paymasterProxyUrl } from "../lib/chain";
 
 /**
  * THE only way Kolo sends transactions. Every write — single or batched — goes through here so the
@@ -17,7 +16,7 @@ const PAYMASTER_URL = process.env.NEXT_PUBLIC_PAYMASTER_URL;
  *    so the wallet appends it to the outer tx / UserOperation calldata — the place attribution is read from.
  *  - Otherwise (plain EOA wallets): append it to each call's calldata. viem's EIP-5792 fallback to
  *    eth_sendTransaction drops capabilities, so the per-call suffix is what survives.
- * Gas is sponsored through the paymaster capability when NEXT_PUBLIC_PAYMASTER_URL is set.
+ * Gas is sponsored through our /api/paymaster proxy (paymaster capability) when NEXT_PUBLIC_SPONSORED=1.
  */
 export function useKoloWrite() {
   const chainId = useChainId();
@@ -37,6 +36,7 @@ export function useKoloWrite() {
     async (calls: readonly KoloCall[]) => {
       if (calls.length === 0) throw new Error("useKoloWrite: no calls");
       const suffix: Hex | undefined = requireDataSuffix();
+      const paymaster = paymasterProxyUrl();
 
       return send.mutateAsync({
         chainId,
@@ -45,7 +45,7 @@ export function useKoloWrite() {
         ),
         capabilities: {
           ...(suffix && walletAppendsSuffix ? { dataSuffix: { value: suffix } } : {}),
-          ...(PAYMASTER_URL && walletSponsorsGas ? { paymasterService: { url: PAYMASTER_URL } } : {}),
+          ...(paymaster && walletSponsorsGas ? { paymasterService: { url: paymaster } } : {}),
         },
         // approve + action must land together, or not at all, on wallets that can batch
         forceAtomic: walletBatchesAtomically && calls.length > 1 ? true : undefined,

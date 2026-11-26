@@ -1,0 +1,167 @@
+import { erc20Abi, type Abi, type Address } from "viem";
+import { koloCirclesAbi, koloVaultAbi } from "../../shared/src/abis.ts";
+import { BASE_MAINNET } from "../../shared/src/addresses.ts";
+import { config } from "./config.ts";
+import { executorAddress, publicClient, walletClient } from "./chain.ts";
+import { decideCircle, dueReminders, type Action, type RoundSnap } from "./decide.ts";
+import { basketMinOuts } from "./pricing.ts";
+import { usdc } from "./indexer.ts";
+import type { Outbox } from "./notify.ts";
+import type { State } from "./store.ts";
+import { log } from "./log.ts";
+
+const C = { address: config.circles, abi: koloCirclesAbi } as const;
+
+/** Send with gas headroom (Aero's fee hook reverts on the bare estimate) and wait for the receipt. */
+async function send(address: Address, abi: Abi, functionName: string, args: readonly unknown[]) {
+  const gas = await publicClient.estimateContractGas({ address, abi, functionName, args, account: executorAddress } as never);
+  const hash = await walletClient.writeContract({
+    address,
+    abi,
+    functionName,
+    args,
+    gas: (gas * config.gasBufferPct) / 100n,
+  } as never);
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`${functionName} reverted (${hash})`);
+  return { hash, gasUsed: receipt.gasUsed };
+}
+
+function setWaiting(state: State, key: string, reason: string | null, now: number) {
+  if (reason === null) delete state.waiting[key];
+  else if (state.waiting[key]?.reason !== reason) state.waiting[key] = { reason, since: now };
+}
+
+export async function runCircles(state: State, outbox: Outbox, now: number) {
+  for (const circle of Object.values(state.circles)) {
+    if (circle.status !== "active") continue;
+    const id = BigInt(circle.id);
+    const c = await publicClient.readContract({ ...C, functionName: "getCircle", args: [id] });
+    const rounds: RoundSnap[] = [];
+    for (let r = 0; r < c.rounds; r++) {
+      const [rd, dl] = await Promise.all([
+        publicClient.readContract({ ...C, functionName: "getRound", args: [id, BigInt(r)] }),
+        publicClient.readContract({ ...C, functionName: "deadline", args: [id, BigInt(r)] }),
+      ]);
+      rounds.push({ executed: rd.executed, finalized: rd.finalized, pending: rd.pending, deadline: Number(dl) });
+    }
+    const snap = { status: Number(c.status), rounds: Number(c.rounds), nextRound: Number(c.nextRound) };
+
+    // Reminders: 24h before each deadline, to members who haven't paid.
+    const paidCache = new Map<string, boolean>();
+    const paid = (r: number, m: string) => paidCache.get(`${r}:${m}`) ?? false;
+    for (let r = 0; r < snap.rounds; r++) {
+      if (rounds[r].deadline > now && rounds[r].deadline - now <= 86400) {
+        for (const m of circle.members) {
+          const p = await publicClient.readContract({ ...C, functionName: "hasPaid", args: [id, BigInt(r), m as Address] });
+          paidCache.set(`${r}:${m}`, p);
+        }
+      }
+    }
+    for (const d of dueReminders(snap, rounds, paid, circle.members, now)) {
+      outbox.push(d.member, `due:${circle.id}:${d.round}`, {
+        title: `$${usdc(c.contribution)} for ${circle.name} is due tomorrow`,
+        body: `Round ${d.round + 1} closes in under 24 hours. Pay now so your circle stays on track.`,
+        url: `/c/${circle.id}`,
+      });
+    }
+
+    const action = decideCircle(snap, rounds, now);
+    if (!action) continue;
+    await act(state, outbox, circle.id, circle.name, circle.members, c.contribution, action, rounds, now);
+  }
+}
+
+async function act(
+  state: State,
+  outbox: Outbox,
+  idStr: string,
+  name: string,
+  members: string[],
+  contribution: bigint,
+  action: Action,
+  rounds: RoundSnap[],
+  now: number,
+) {
+  const id = BigInt(idStr);
+  const key = action.kind === "close" ? `circle:${idStr}:close` : `circle:${idStr}:round:${action.round}`;
+  try {
+    if (action.kind === "close") {
+      const { hash } = await send(config.circles, koloCirclesAbi, "closeCircle", [id]);
+      log("circles", `closed circle ${idStr} (${hash})`);
+      setWaiting(state, key, null, now);
+      return;
+    }
+    const [idx, w] = await publicClient.readContract({ ...C, functionName: "getBasket", args: [id] });
+    let pot = rounds[action.round].pending;
+    if (action.kind === "finalize") {
+      // Deposits that will cover unpaid members are added to the pot inside finalizeRound.
+      for (const m of members) {
+        const p = await publicClient.readContract({ ...C, functionName: "hasPaid", args: [id, BigInt(action.round), m as Address] });
+        if (p) continue;
+        const mem = await publicClient.readContract({ ...C, functionName: "getMember", args: [id, m as Address] });
+        if (mem.deposit >= contribution) pot += contribution;
+      }
+    }
+    const mo = pot === 0n ? { ok: true as const, minOuts: idx.map(() => 0n) } : await basketMinOuts(config.circles, idx, w, pot);
+    if (!mo.ok) {
+      if (state.waiting[key]?.reason !== mo.reason) log("circles", `circle ${idStr} ${action.kind} round ${action.round + 1}: waiting: ${mo.reason}`);
+      setWaiting(state, key, mo.reason, now);
+      // Tell the person whose payout is waiting, once per round.
+      if (action.kind === "execute") {
+        const order = await publicClient.readContract({ ...C, functionName: "getPayoutOrder", args: [id] });
+        outbox.push(order[action.round], `waiting:${idStr}:${action.round}`, {
+          title: `Your ${name} payout is waiting for the market`,
+          body: `${mo.reason} It goes out automatically as soon as it can.`,
+          url: `/c/${idStr}`,
+        });
+      }
+      return;
+    }
+    const fn = action.kind === "execute" ? "executeRound" : action.kind === "finalize" ? "finalizeRound" : "settleRound";
+    const { hash, gasUsed } = await send(config.circles, koloCirclesAbi, fn, [id, action.round, mo.minOuts]);
+    log("circles", `${fn} circle ${idStr} round ${action.round + 1}: pot $${usdc(pot)}, gas ${gasUsed} (${hash})`);
+    setWaiting(state, key, null, now);
+  } catch (e) {
+    const msg = (e as Error).message.split("\n")[0];
+    log("circles", `circle ${idStr} ${action.kind}: error: ${msg}`);
+    setWaiting(state, key, `Retrying: ${msg.slice(0, 120)}`, now);
+  }
+}
+
+const V = { address: config.vault, abi: koloVaultAbi } as const;
+
+export async function runAutosaves(state: State, outbox: Outbox, now: number) {
+  for (const g of Object.values(state.goals)) {
+    if (!g.autosave) continue;
+    const id = BigInt(g.id);
+    const key = `goal:${g.id}:autosave`;
+    try {
+      const a = await publicClient.readContract({ ...V, functionName: "getAutosave", args: [id] });
+      if (!a.active || now < Number(a.nextDueAt)) continue;
+      const owner = g.owner as Address;
+      const [bal, allowance] = await Promise.all([
+        publicClient.readContract({ address: BASE_MAINNET.USDC, abi: erc20Abi, functionName: "balanceOf", args: [owner] }),
+        publicClient.readContract({ address: BASE_MAINNET.USDC, abi: erc20Abi, functionName: "allowance", args: [owner, config.vault] }),
+      ]);
+      if (bal < a.amount || allowance < a.amount) {
+        const reason = bal < a.amount ? "Not enough USDC for this autosave." : "Autosave approval used up. Renew it in the app.";
+        if (state.waiting[key]?.reason !== reason)
+          outbox.push(owner, `autosave-skip:${g.id}:${a.nextDueAt}`, { title: "Autosave skipped", body: reason, url: "/" });
+        setWaiting(state, key, reason, now);
+        continue;
+      }
+      const [idx, w] = await publicClient.readContract({ ...V, functionName: "getBasket", args: [id] });
+      const mo = await basketMinOuts(config.vault, idx, w, a.amount);
+      if (!mo.ok) {
+        setWaiting(state, key, mo.reason, now);
+        continue;
+      }
+      const { hash } = await send(config.vault, koloVaultAbi, "autosaveDeposit", [id, mo.minOuts]);
+      log("vault", `autosave goal ${g.id}: $${usdc(a.amount)} (${hash})`);
+      setWaiting(state, key, null, now);
+    } catch (e) {
+      log("vault", `autosave goal ${g.id}: error: ${(e as Error).message.split("\n")[0]}`);
+    }
+  }
+}

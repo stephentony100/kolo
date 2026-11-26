@@ -7,6 +7,7 @@ import { koloCirclesAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
 import { ActionBar, Button, ButtonLink, Notice, Panel, Row, StockMark } from "@/components/ui";
 import { RotationRing, type Slot } from "@/components/RotationRing";
+import { Reminders } from "@/components/Reminders";
 import { useKoloAuth } from "@/lib/auth";
 import { basescanTx, CONTRACTS, IS_LOCAL } from "@/lib/chain";
 import { approveExact } from "@/lib/calls";
@@ -20,6 +21,7 @@ import {
   usePayouts,
   useStocks,
   useUsdcBalance,
+  useWaitingReason,
   type CircleView,
   type MemberState,
 } from "@/hooks/useKolo";
@@ -413,6 +415,7 @@ function ActiveCircle({
 
   const deadlinePassed = round && now >= round.deadline;
   const waitingForExecution = !allDone && deadlinePassed && !round.executed;
+  const { data: waiting } = useWaitingReason(waitingForExecution ? `circle:${circle.id}:round:${current}` : undefined);
 
   return (
     <>
@@ -480,11 +483,13 @@ function ActiveCircle({
           )}
           {action.error && <Notice tone="error">{action.error}</Notice>}
           {waitingForExecution && (
-            <Notice>
-              The deadline has passed. The pot is being bought into stocks now. If US markets are closed, it waits for a
-              fresh price and pays out as soon as one arrives.
+            <Notice tone={waiting ? "warn" : "info"}>
+              {waiting
+                ? `Payout waiting: ${waiting.reason}`
+                : "The deadline has passed. The pot is being bought into stocks now. If US markets are closed, it waits for a fresh price and pays out as soon as one arrives."}
             </Notice>
           )}
+          <Reminders address={me} />
         </div>
       )}
 

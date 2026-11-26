@@ -1,7 +1,7 @@
 import { createConfig, http, cookieStorage, createStorage } from "wagmi";
 import { baseAccount, injected, mock } from "wagmi/connectors";
 import { APP_NAME } from "@kolo/shared";
-import { chain, IS_LOCAL, RPC_URL } from "./chain";
+import { chain, IS_LOCAL, paymasterProxyUrl, RPC_URL } from "./chain";
 import { DATA_SUFFIX } from "./attribution";
 
 // anvil's unlocked dev accounts (local fork only). Account 1 is the executor, so it is left out.
@@ -12,7 +12,6 @@ const LOCAL_ACCOUNTS = [
   "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
 ] as const;
 
-const PAYMASTER_URL = process.env.NEXT_PUBLIC_PAYMASTER_URL;
 
 /** Which local dev account the mock wallet uses (switchable from the dev bar). */
 export function localAccountIndex(): number {
@@ -50,7 +49,7 @@ function connectors() {
       appLogoUrl: "/icons/512",
       // Second layer of attribution: the smart wallet appends this to its executeBatch calldata.
       preference: DATA_SUFFIX ? { attribution: { dataSuffix: DATA_SUFFIX } } : undefined,
-      paymasterUrls: PAYMASTER_URL ? { [chain.id]: PAYMASTER_URL } : undefined,
+      paymasterUrls: paymasterProxyUrl() ? { [chain.id]: paymasterProxyUrl()! } : undefined,
     }),
     // "I already have a wallet" (Coinbase Wallet in-app browser, other injected wallets).
     injected(),

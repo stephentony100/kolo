@@ -14,7 +14,7 @@ export default function StockPage({ params }: { params: Promise<{ ticker: string
   const { quotes } = useStocks();
   const now = useChainNow();
   const auth = useKoloAuth();
-  const mine = useMyStocks(auth.address);
+  const { items: mine } = useMyStocks(auth.address);
   const q = quotes.find((x) => x.ticker.toLowerCase() === ticker.toLowerCase());
 
   if (!q)
