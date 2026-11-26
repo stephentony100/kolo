@@ -1,0 +1,19 @@
+{
+  "name": "@kolo/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike:explore": "node scripts/explore.ts",
+    "spike:pools": "node scripts/find-pools.ts",
+    "spike:routers": "node scripts/find-routers.ts",
+    "spike:quotes": "node scripts/quote-vs-nav.ts",
+    "spike:simulate": "node scripts/simulate-flow.ts",
+    "spike:oracle": "node scripts/oracle-registry.ts",
+    "verify:stocks": "node scripts/verify-stocks.ts"
+  },
+  "dependencies": {
+    "@kolo/shared": "workspace:*",
+    "viem": "^2"
+  }
+}

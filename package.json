@@ -1,0 +1,7 @@
+{
+  "name": "kolo",
+  "private": true,
+  "scripts": {
+    "verify:stocks": "pnpm --filter @kolo/agent verify:stocks"
+  }
+}
