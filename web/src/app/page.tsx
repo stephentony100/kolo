@@ -10,7 +10,7 @@ import { Reminders } from "@/components/Reminders";
 import { useGoals, useMyGoalIds, type GoalView } from "@/hooks/useGoals";
 import { goalTitle, targetProgress } from "@/lib/goals";
 import { useKoloAuth } from "@/lib/auth";
-import { isOnboarded, STATUS, useCircle, useMyCircleIds, useMyStocks, useStocks, useUsdcBalance, useChainNow } from "@/hooks/useKolo";
+import { isOnboarded, useClaimables, STATUS, useCircle, useMyCircleIds, useMyStocks, useStocks, useUsdcBalance, useChainNow } from "@/hooks/useKolo";
 import { day, shares, usd, valueUsdc } from "@/lib/format";
 
 export default function Page() {
@@ -81,6 +81,7 @@ function Home() {
   const { items: held, loaded } = useMyStocks(auth.address);
   const { data: circleIds } = useMyCircleIds(auth.address);
   const { data: goalIds } = useMyGoalIds(auth.address);
+  const claims = useClaimables(auth.address);
   const { goals, loaded: goalsLoaded } = useGoals(goalIds ?? []);
   const openGoals = goals.filter((g) => !g.closed);
 
@@ -116,6 +117,17 @@ function Home() {
           </Link>
         </p>
       </Panel>
+
+      {claims.length > 0 && (
+        <div className="mt-4">
+          <Notice tone="ok">
+            A circle payout is waiting for you to collect.{" "}
+            <Link href="/account" className="font-bold underline">
+              Collect it
+            </Link>
+          </Notice>
+        </div>
+      )}
 
       <h2 className="mt-8 mb-3 text-xl font-bold">Your circles</h2>
       {circleIds && circleIds.length > 0 ? (

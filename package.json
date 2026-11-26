@@ -2,6 +2,7 @@
   "name": "kolo",
   "private": true,
   "scripts": {
-    "verify:stocks": "pnpm --filter @kolo/agent verify:stocks"
+    "verify:stocks": "pnpm --filter @kolo/agent verify:stocks",
+    "demo": "node scripts/demo.mjs"
   }
 }

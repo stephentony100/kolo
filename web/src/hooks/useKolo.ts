@@ -296,3 +296,15 @@ export function useWaitingReason(key?: string) {
     },
   });
 }
+
+/** Payouts the circles contract couldn't push to this address, per token (USDC + stocks). */
+export function useClaimables(address?: Address) {
+  const tokens = [CONTRACTS.usdc, ...STOCKS.map((s) => s.token)] as Address[];
+  const q = useReadContracts({
+    contracts: address
+      ? tokens.map((t) => ({ address: CONTRACTS.circles, abi: koloCirclesAbi, functionName: "claimable" as const, args: [address, t] as const }))
+      : [],
+    query: { enabled: Boolean(address), refetchInterval: 15_000 },
+  });
+  return tokens.map((t, i) => ({ token: t, amount: (q.data?.[i]?.result as bigint | undefined) ?? 0n })).filter((x) => x.amount > 0n);
+}

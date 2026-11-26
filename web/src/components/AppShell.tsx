@@ -36,7 +36,9 @@ export function AppShell({ children, title, back }: { children: ReactNode; title
         )}
         {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-lg font-bold">{title}</h1>}
         {auth.status === "signed-in" && (
-          <span className="rounded-full bg-white px-3 py-1.5 text-sm text-muted tabular">{shortAddress(auth.address)}</span>
+          <Link href="/account" aria-label="Your account" className="rounded-full bg-white px-3 py-1.5 text-sm text-muted tabular">
+            {shortAddress(auth.address)}
+          </Link>
         )}
       </header>
       <main className="flex-1 px-4 pb-28">{children}</main>

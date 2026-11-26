@@ -61,7 +61,7 @@ export function CircleScreen({ idParam }: { idParam: string }) {
       {circle.status === STATUS.CLOSED && (
         <Panel className="mt-6">
           <p className="font-bold">This circle has finished</p>
-          <p className="mt-1 text-muted">Every round was paid out and deposits were returned.</p>
+          <p className="mt-1 text-muted">Every round was paid out. Whatever was left of each security deposit went back to its owner.</p>
         </Panel>
       )}
       {circle.status === STATUS.CANCELLED && (
@@ -619,11 +619,13 @@ function PayoutHistory({ circle, me }: { circle: CircleView; me?: Address }) {
     <>
       <h2 className="mt-8 mb-3 text-xl font-bold">Payouts</h2>
       <Panel className="divide-y divide-line p-0">
-        {data.map((p) => (
+        {data.map((p, i) => (
           <div key={p.tx + p.round} className="px-5 py-3">
             <div className="flex items-center justify-between">
               <span className="font-bold">
-                Round {p.round + 1} to {memberLabel(p.recipient, me)}
+                {data.slice(0, i).some((q) => q.round === p.round)
+                  ? `Rest of round ${p.round + 1} to ${memberLabel(p.recipient, me)}`
+                  : `Round ${p.round + 1} to ${memberLabel(p.recipient, me)}`}
               </span>
               <span className="tabular">{usd(p.usdcIn)}</span>
             </div>
