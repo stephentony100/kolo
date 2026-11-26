@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Bricolage_Grotesque, Atkinson_Hyperlegible } from "next/font/google";
+import { Young_Serif, Atkinson_Hyperlegible } from "next/font/google";
 import { cookieToInitialState } from "wagmi";
 import { APP_NAME } from "@kolo/shared";
 import { wagmiConfig } from "@/lib/wagmi";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
+const youngSerif = Young_Serif({ subsets: ["latin"], weight: "400", variable: "--font-young-serif", display: "swap" });
 const atkinson = Atkinson_Hyperlegible({
   subsets: ["latin"],
   weight: ["400", "700"],
@@ -27,13 +27,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#232f80",
+  themeColor: "#151a45",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const initialState = cookieToInitialState(wagmiConfig, (await headers()).get("cookie"));
   return (
-    <html lang="en" className={`${bricolage.variable} ${atkinson.variable}`}>
+    <html lang="en" className={`${youngSerif.variable} ${atkinson.variable}`}>
       <body>
         <Providers initialState={initialState}>{children}</Providers>
       </body>

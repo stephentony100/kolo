@@ -1,54 +1,102 @@
 @import "tailwindcss";
 
 /*
-  Kolo design tokens.
-  Indigo from adire (Yoruba resist-dyed cloth) carries the brand; gold is reserved for one moment:
-  money arriving (a payout, your turn). Everything else stays quiet so that moment lands.
+  Kolo design tokens: "Harmattan sunrise".
+  A dawn over the Lagos lagoon carries the brand: night indigo (adire) at the top of the sky, harmattan haze at
+  the horizon, and a gold sun. Gold is reserved for money arriving (a payout, your turn). The app itself sits on a
+  cool morning mist so the sky moments stand out.
 */
 @theme {
-  --color-paper: #f5f6fb;
+  /* sky */
+  --color-night: #151a45;
+  --color-dawn: #2e3a9e;
+  --color-dusk: #7a63b0;
+  --color-haze: #f3c9a6;
+  --color-haze-50: #fbeee2;
+
+  /* surfaces + text */
+  --color-paper: #f2f3f9;
   --color-card: #ffffff;
   --color-ink: #161a33;
-  --color-muted: #5b6183;
-  --color-line: #dfe2f0;
-  --color-adire-50: #eef0fb;
-  --color-adire-100: #dde1f6;
-  --color-adire-300: #8f9be0;
-  --color-adire-600: #3446b8;
-  --color-adire-800: #232f80;
-  --color-adire-900: #1a2260;
-  --color-gold: #e9a93b;
-  --color-gold-50: #fdf4e2;
-  --color-paid: #17885a;
-  --color-paid-50: #e4f4ec;
-  --color-missed: #b93c2a;
-  --color-missed-50: #fbe9e6;
+  --color-muted: #555b7c;
+  --color-line: #dde0ee;
 
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  /* adire indigo scale (actions, links, rings) */
+  --color-adire-50: #edeffb;
+  --color-adire-100: #dbe0f6;
+  --color-adire-300: #8e99de;
+  --color-adire-600: #3442b4;
+  --color-adire-800: #222c7e;
+  --color-adire-900: #151a45;
+
+  /* money arriving */
+  --color-gold: #eba53a;
+  --color-gold-50: #fdf1dc;
+
+  /* status */
+  --color-paid: #157a52;
+  --color-paid-50: #e3f3ea;
+  --color-missed: #b3402c;
+  --color-missed-50: #fae8e4;
+
+  --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-pill: 999px;
+
+  --animate-sunrise: sunrise 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-turn: turn-glow 2.6s ease-in-out infinite;
+
+  @keyframes sunrise {
+    from {
+      transform: translateY(18%);
+      opacity: 0.6;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes turn-glow {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* Young Serif ships one weight: never fake a bold version of it. */
+    font-synthesis-weight: none;
+    /* A money app: figures always sit level (the display serif defaults to old-style). */
+    font-variant-numeric: lining-nums;
   }
   body {
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 17px;
-    line-height: 1.5;
+    line-height: 1.55;
     min-height: 100dvh;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
+    color: var(--color-night);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   input,
   select,
@@ -73,15 +121,14 @@
   }
 }
 
+/* Money sits level: lining, tabular figures (the display serif defaults to old-style). */
 @utility tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* The adire motif: a quiet dotted texture used only on the brand band. */
-@utility adire {
-  background-color: var(--color-adire-800);
-  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.14) 1.2px, transparent 0);
-  background-size: 14px 14px;
+/* The dawn sky as a flat fill, for cards and bands that echo the hero. */
+@utility sky {
+  background: linear-gradient(180deg, var(--color-night) 0%, var(--color-dawn) 46%, var(--color-dusk) 74%, var(--color-haze) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -89,6 +136,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

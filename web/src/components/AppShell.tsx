@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { APP_NAME } from "@kolo/shared";
 import { useKoloAuth } from "@/lib/auth";
 import { shortAddress } from "@/lib/format";
 import { IS_LOCAL } from "@/lib/chain";
 import { DevBar } from "./DevBar";
+import { Wordmark } from "./Sunrise";
 
 const NAV = [
   { href: "/", label: "Home", icon: HomeIcon },
@@ -24,19 +24,20 @@ export function AppShell({ children, title, back }: { children: ReactNode; title
       {IS_LOCAL && <DevBar />}
       <header className="relative flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2">
         {back ? (
-          <Link href={back} className="-ml-2 rounded-full p-2 text-adire-800" aria-label="Back">
+          <Link href={back} className="-ml-2 grid size-10 place-items-center rounded-full text-night hover:bg-white" aria-label="Back">
             <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
               <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Link>
         ) : (
-          <Link href="/" className="font-display text-2xl font-extrabold tracking-tight text-adire-800">
-            {APP_NAME.toLowerCase()}
+          <Link href="/" aria-label="Kolo home">
+            <Wordmark />
           </Link>
         )}
         {title && <h1 className="absolute left-1/2 -translate-x-1/2 text-lg font-bold">{title}</h1>}
         {auth.status === "signed-in" && (
-          <Link href="/account" aria-label="Your account" className="rounded-full bg-white px-3 py-1.5 text-sm text-muted tabular">
+          <Link href="/account" aria-label="Your account" className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 text-sm text-muted ring-1 ring-line/70 tabular">
+            <span aria-hidden className="size-6 rounded-full sky" />
             {shortAddress(auth.address)}
           </Link>
         )}
@@ -45,7 +46,7 @@ export function AppShell({ children, title, back }: { children: ReactNode; title
       {auth.status === "signed-in" && (
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[480px] border-t border-line bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur"
+          className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[480px] border-t border-line/80 bg-paper/90 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-md"
         >
           <ul className="grid grid-cols-4">
             {NAV.map(({ href, label, icon: Icon }) => {
@@ -55,7 +56,7 @@ export function AppShell({ children, title, back }: { children: ReactNode; title
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[13px] ${active ? "text-adire-800 font-bold" : "text-muted"}`}
+                    className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[13px] ${active ? "text-night font-bold" : "text-muted"}`}
                   >
                     <Icon active={active} />
                     {label}

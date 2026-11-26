@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { APP_NAME } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Notice, Panel, StockMark } from "@/components/ui";
 import { Reminders } from "@/components/Reminders";
+import { Landing } from "@/components/landing/Landing";
 import { useGoals, useMyGoalIds, type GoalView } from "@/hooks/useGoals";
 import { goalTitle, targetProgress } from "@/lib/goals";
 import { useKoloAuth } from "@/lib/auth";
@@ -27,49 +27,12 @@ function Welcome() {
     router.push(isOnboarded() ? "/" : "/onboarding");
   }
   return (
-    <AppShell>
-      <div className="adire -mx-4 mt-2 px-6 pb-10 pt-12 text-white">
-        <h1 className="text-[42px] font-extrabold leading-[1.02]">
-          Save with your people. Get paid in US stocks.
-        </h1>
-        <p className="mt-5 max-w-[34ch] text-[18px] text-white/85">
-          {APP_NAME} is your ajo, on Base. Everyone puts in each week, and when it&apos;s your turn the pot arrives as
-          shares of companies like Apple and NVIDIA.
-        </p>
-      </div>
-      <ol className="mt-6 space-y-4">
-        {[
-          ["Start or join a circle", "Pick an amount, how often, and which stocks the pot buys."],
-          ["Everyone contributes in USDC", "One tap each round. No gas fees, no seed phrase."],
-          ["Take turns receiving the pot", "Paid out as tokenized stocks straight to your account."],
-        ].map(([t, d], i) => (
-          <li key={t} className="flex gap-4">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-adire-100 font-display font-bold text-adire-800">
-              {i + 1}
-            </span>
-            <div>
-              <p className="font-bold">{t}</p>
-              <p className="text-muted">{d}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-8 space-y-3">
-        <Button onClick={() => start(false)} busy={auth.pending}>
-          Create account
-        </Button>
-        <div className="text-center">
-          <Button variant="quiet" onClick={() => start(true)} disabled={auth.pending}>
-            I already have a wallet
-          </Button>
-        </div>
-        {auth.error && <Notice tone="error">{auth.error.message.split("\n")[0]}</Notice>}
-      </div>
-      <p className="mt-8 text-[14px] text-muted">
-        Uses Face ID or your fingerprint. Tokenized stocks are issued by Coinbase and are only available outside the
-        United States. Stocks can go down as well as up.
-      </p>
-    </AppShell>
+    <Landing
+      onStart={() => start(false)}
+      onExistingWallet={() => start(true)}
+      pending={auth.pending}
+      error={auth.error ? auth.error.message.split("\n")[0] : null}
+    />
   );
 }
 
@@ -105,18 +68,23 @@ function Home() {
 
   return (
     <AppShell>
-      <Panel className="mt-2">
-        <p className="text-muted">Saved in stocks</p>
-        <p className="mt-1 font-display text-[44px] font-extrabold leading-none tabular" aria-busy={!loaded || !goalsLoaded || pricesLoading}>
-          {loaded && goalsLoaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-adire-50 align-middle" />}
-        </p>
-        <p className="mt-3 text-[15px] text-muted">
-          Plus <span className="font-bold text-ink tabular">{usd(usdc)}</span> USDC ready to save.{" "}
-          <Link href="/deposit" className="font-bold text-adire-600">
-            Add money
-          </Link>
-        </p>
-      </Panel>
+      <section className="sky relative mt-2 overflow-hidden rounded-[28px] px-6 pt-6 pb-7 text-white">
+        {/* the sun on the horizon: this card is where money arriving shows up */}
+        <span aria-hidden className="absolute -right-14 -bottom-24 size-44 rounded-full bg-[radial-gradient(circle_at_50%_40%,#fff3d6,#f6c766_55%,#eba53a)] opacity-90" />
+        <span aria-hidden className="absolute -right-24 -bottom-28 size-80 rounded-full bg-[radial-gradient(circle,rgb(255_217_138/0.45),transparent_65%)]" />
+        <div className="relative">
+          <p className="text-white/75">Saved in stocks</p>
+          <p className="mt-1 font-display text-[46px] leading-none tabular" aria-busy={!loaded || !goalsLoaded || pricesLoading}>
+            {loaded && goalsLoaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-white/20 align-middle" />}
+          </p>
+          <p className="mt-4 max-w-[22ch] text-[15px] text-white/85">
+            Plus <span className="font-bold text-white tabular">{usd(usdc)}</span> USDC ready to save.{" "}
+            <Link href="/deposit" className="font-bold text-white underline underline-offset-4">
+              Add money
+            </Link>
+          </p>
+        </div>
+      </section>
 
       {claims.length > 0 && (
         <div className="mt-4">

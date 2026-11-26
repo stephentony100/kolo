@@ -21,7 +21,7 @@ Ctrl+C in the terminal stops everything. Run `pnpm demo` again for a clean slate
 
 ## 1. Sign up (dev 0)
 
-- [ ] Welcome screen → **Create account** → eligibility checkbox → explainer → lands on **Add USDC**.
+- [ ] Landing page (the dawn sky) → **Start saving** → eligibility checkbox → explainer → lands on **Add USDC**.
 - [ ] Add USDC shows your address, a QR code, the Base-only warning and a **$500.00** balance.
 - [ ] Tap your address pill (top right) → **Your account**: copy address, sign out, sign back in.
 

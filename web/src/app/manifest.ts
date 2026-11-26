@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Savings circles and goals that buy tokenized US stocks on Base.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f6fb",
-    theme_color: "#232f80",
+    background_color: "#f2f3f9",
+    theme_color: "#151a45",
     icons: [
       { src: "/icons/192", sizes: "192x192", type: "image/png" },
       { src: "/icons/512", sizes: "512x512", type: "image/png" },

@@ -7,8 +7,8 @@ type Variant = "primary" | "secondary" | "quiet";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-adire-800 text-white active:bg-adire-900 disabled:bg-adire-300 shadow-[0_1px_0_rgb(255_255_255/0.15)_inset]",
-  secondary: "bg-white text-adire-800 border border-adire-100 active:bg-adire-50 disabled:text-muted",
+    "bg-night text-white active:scale-[0.99] shadow-[0_12px_28px_-16px_rgb(21_26_69/0.9)] disabled:bg-adire-100 disabled:text-adire-300 disabled:shadow-none",
+  secondary: "bg-white text-night ring-1 ring-line active:bg-adire-50 disabled:text-muted",
   quiet: "text-adire-600 underline-offset-4 hover:underline disabled:text-muted",
 };
 
@@ -19,13 +19,13 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
-  const shape = variant === "quiet" ? "px-1 py-2" : "w-full rounded-2xl px-5 py-4 text-[17px]";
+  const shape = variant === "quiet" ? "px-1 py-2" : "w-full rounded-full px-5 py-4 text-[17px]";
   return (
     <button
       {...rest}
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
-      className={`${shape} font-bold transition-colors disabled:cursor-not-allowed ${variants[variant]} ${className}`}
+      className={`${shape} font-bold transition-[background-color,transform] duration-150 disabled:cursor-not-allowed ${variants[variant]} ${className}`}
     >
       {busy ? <span className="inline-flex items-center gap-2"><Spinner /> {children}</span> : children}
     </button>
@@ -33,7 +33,7 @@ export function Button({
 }
 
 export function ButtonLink({ href, variant = "primary", children }: { href: string; variant?: Variant; children: ReactNode }) {
-  const shape = variant === "quiet" ? "px-1 py-2" : "block w-full rounded-2xl px-5 py-4 text-center text-[17px]";
+  const shape = variant === "quiet" ? "px-1 py-2" : "block w-full rounded-full px-5 py-4 text-center text-[17px]";
   return (
     <Link href={href} className={`${shape} font-bold transition-colors ${variants[variant]}`}>
       {children}
@@ -51,13 +51,13 @@ export function Spinner() {
 }
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-3xl bg-card p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-[28px] bg-card p-5 ring-1 ring-line/60 ${className}`}>{children}</section>;
 }
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "error" | "ok"; children: ReactNode }) {
   const t = {
-    info: "bg-adire-50 text-adire-900",
-    warn: "bg-gold-50 text-[#6b4a0c]",
+    info: "bg-adire-50 text-night",
+    warn: "bg-haze-50 text-[#6b3f14]",
     error: "bg-missed-50 text-missed",
     ok: "bg-paid-50 text-paid",
   }[tone];
@@ -73,7 +73,7 @@ export function StockMark({ ticker, size = 40 }: { ticker: string; size?: number
   return (
     <span
       aria-hidden
-      className="inline-grid shrink-0 place-items-center rounded-full bg-adire-50 font-display font-bold text-adire-800"
+      className="inline-grid shrink-0 place-items-center rounded-full bg-adire-50 font-display text-night"
       style={{ width: size, height: size, fontSize: size * (ticker.length > 3 ? 0.28 : 0.34) }}
     >
       {ticker}
@@ -99,7 +99,7 @@ export function ActionBar({ children, withNav }: { children: ReactNode; withNav:
     <>
       <div className="h-40" aria-hidden />
       <div
-        className={`fixed inset-x-0 z-20 mx-auto max-w-[480px] space-y-2 bg-gradient-to-t from-paper via-paper to-paper/0 px-4 pt-6 ${
+        className={`fixed inset-x-0 z-20 mx-auto max-w-[480px] space-y-2 bg-gradient-to-t from-paper from-60% to-paper/0 px-4 pt-8 ${
           withNav ? "bottom-[calc(max(env(safe-area-inset-bottom),8px)+64px)] pb-3" : "bottom-0 pb-[max(env(safe-area-inset-bottom),16px)]"
         }`}
       >
