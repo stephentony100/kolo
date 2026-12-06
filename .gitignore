@@ -16,3 +16,4 @@ web/next-env.d.ts
 contracts/broadcast/DeployLocal.s.sol/
 *.tsbuildinfo
 .demo-logs/
+.superpowers/
