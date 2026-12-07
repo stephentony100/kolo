@@ -216,3 +216,84 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ------------------------------------------------------------------ SkyCard (tier-2 sky)
+   A small live sky for in-app money moments. Light: sunrise over the lagoon. Dark: the sun sets behind the
+   horizon, the stars come out and Lagos switches its lights on. Transform/opacity only. */
+.k-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+.k-sky > .k-sky-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: opacity 2.6s ease;
+}
+.k-sky > .k-sky-day {
+  background:
+    radial-gradient(120% 70% at 70% 100%, rgb(255 196 140 / 0.75), transparent 60%),
+    linear-gradient(180deg, #232f7c 0%, #4152ad 38%, #9a82c0 70%, #efc0a0 100%);
+}
+.k-sky > .k-sky-night {
+  opacity: 0;
+  background:
+    radial-gradient(90% 40% at 70% 100%, rgb(238 120 70 / 0.55), transparent 70%),
+    radial-gradient(80% 50% at 70% 100%, rgb(140 60 120 / 0.4), transparent 70%),
+    linear-gradient(180deg, #03051a 0%, #0b1240 45%, #22296a 80%, #4a3a78 100%);
+}
+[data-theme="dark"] .k-sky > .k-sky-night {
+  opacity: 1;
+}
+.k-sky > .k-sky-sun {
+  position: absolute;
+  left: 70%;
+  bottom: 22px;
+  z-index: -1;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe3a8 45%, #f6b45a 75%, rgb(246 180 90 / 0) 76%);
+  box-shadow: 0 0 60px 26px rgb(255 205 140 / 0.42);
+  transition:
+    transform 2.6s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 2.6s ease;
+}
+[data-theme="dark"] .k-sky > .k-sky-sun {
+  transform: translateY(120px);
+  opacity: 0;
+}
+.k-sky > .k-sky-stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 3s ease 1s;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 40%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff, transparent), radial-gradient(1px 1px at 58% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 76% 16%, #fff, transparent), radial-gradient(1.3px 1.3px at 88% 36%, #fff, transparent),
+    radial-gradient(1px 1px at 94% 10%, #fff, transparent), radial-gradient(1px 1px at 36% 24%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 8%, #fff, transparent);
+}
+[data-theme="dark"] .k-sky > .k-sky-stars {
+  opacity: 0.85;
+}
+.k-sky .k-sky-win {
+  opacity: 0;
+  transition: opacity 1.2s ease 1.2s;
+}
+[data-theme="dark"] .k-sky .k-sky-win {
+  opacity: 1;
+}
+.k-sky > .k-sky-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}

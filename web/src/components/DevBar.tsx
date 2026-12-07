@@ -32,7 +32,7 @@ export function DevBar() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-ink px-3 py-1.5 text-xs text-white/80">
+    <div className="flex flex-wrap items-center gap-2 bg-[#0b0f2e] px-3 py-1.5 text-xs text-white/80">
       <span className="font-bold text-gold">local fork</span>
       <label className="flex items-center gap-1">
         as
@@ -43,7 +43,7 @@ export function DevBar() {
           style={{ fontSize: 12 }}
         >
           {LOCAL_ACCOUNT_LIST.map((a, i) => (
-            <option key={a} value={i} className="text-ink">
+            <option key={a} value={i} className="text-[#0b0f2e]">
               dev {i} {shortAddress(a)}
             </option>
           ))}

@@ -145,15 +145,4 @@ export function SunriseSky({
   );
 }
 
-/** The wordmark: lowercase "kolo" in the display serif, with the sun's dot for the last o. */
-export function Wordmark({ className = "", light = false }: { className?: string; light?: boolean }) {
-  return (
-    <span className={`inline-flex items-baseline font-display text-[26px] leading-none ${light ? "text-white" : "text-night"} ${className}`}>
-      kol
-      <span className="relative inline-block">
-        o
-        <span aria-hidden className="absolute left-1/2 top-[54%] size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold" />
-      </span>
-    </span>
-  );
-}
+export { Wordmark } from "./Wordmark";

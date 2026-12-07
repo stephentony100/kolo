@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { encodeFunctionData, erc20Abi, type Address } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
+import { openRound } from "@/lib/circles";
 import { ActionBar, Button, ButtonLink, Notice, Panel, Row, StockMark } from "@/components/ui";
 import { RotationRing, type Slot } from "@/components/RotationRing";
 import { Reminders } from "@/components/Reminders";
@@ -384,10 +385,6 @@ function Organize({ circle, detail, me }: { circle: CircleView; detail: ReturnTy
 
 // ---------------------------------------------------------------- ACTIVE: rounds, contributions
 
-function openRound(circle: CircleView, now: number) {
-  if (now < circle.firstDeadline) return 0;
-  return Math.min(circle.rounds - 1, Math.floor((now - circle.firstDeadline) / circle.period) + 1);
-}
 
 function ActiveCircle({
   circle,
