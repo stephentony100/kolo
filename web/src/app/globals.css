@@ -1,46 +1,109 @@
 @import "tailwindcss";
 
 /*
-  Kolo design tokens: "Harmattan sunrise".
-  A dawn over the Lagos lagoon carries the brand: night indigo (adire) at the top of the sky, harmattan haze at
-  the horizon, and a gold sun. Gold is reserved for money arriving (a payout, your turn). The app itself sits on a
-  cool morning mist so the sky moments stand out.
+  Kolo design tokens. The identity is a dawn over the Lagos lagoon (sunrise in light mode, blue hour in dark).
+  Gold is reserved for money arriving (a payout, your turn, what's up next); green and red only ever mean paid and
+  missed. Every colour is a variable so the whole app flips with [data-theme=dark].
 */
+:root {
+  --k-bg: #f6f7fb;
+  --k-bg2: #eef0f6;
+  --k-panel: #ffffff;
+  --k-side: #fbfbfd;
+  --k-ink: #0f1330;
+  --k-muted: #5b6180;
+  --k-faint: #8a8fa8;
+  --k-line: #e3e6ef;
+  --k-line2: #eef0f5;
+  --k-accent: #3442b4;
+  --k-accent-soft: #eef0fb;
+  --k-accent-100: #dbe0f6;
+  --k-accent-300: #8e99de;
+  --k-gold: #e39a2d;
+  --k-gold-soft: #fdf3e1;
+  --k-gold-ink: #7a4f0c;
+  --k-gold-line: #f3dcb0;
+  --k-paid: #12805a;
+  --k-paid-soft: #e4f4ec;
+  --k-missed: #c2412d;
+  --k-missed-soft: #fbeae6;
+  --k-btn: #0f1330;
+  --k-btn-ink: #ffffff;
+  --k-shadow: 0 1px 2px rgb(15 19 48 / 0.04), 0 8px 24px -12px rgb(15 19 48 / 0.12);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --k-bg: #070a1c;
+  --k-bg2: #0a0e25;
+  --k-panel: #0d1230;
+  --k-side: #090d22;
+  --k-ink: #eef0fb;
+  --k-muted: #9aa0bf;
+  --k-faint: #6c7293;
+  --k-line: #1b2145;
+  --k-line2: #151a3a;
+  --k-accent: #8c97ff;
+  --k-accent-soft: #151b45;
+  --k-accent-100: #1d2456;
+  --k-accent-300: #5b66c9;
+  --k-gold: #f2b14d;
+  --k-gold-soft: #251d0e;
+  --k-gold-ink: #f6c36e;
+  --k-gold-line: #4a3714;
+  --k-paid: #3fcf8e;
+  --k-paid-soft: #0d2a21;
+  --k-missed: #ff7a66;
+  --k-missed-soft: #2c1511;
+  --k-btn: #eef0fb;
+  --k-btn-ink: #0b0f2e;
+  --k-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -14px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--k-bg);
+  --color-bg2: var(--k-bg2);
+  --color-paper: var(--k-bg);
+  --color-panel: var(--k-panel);
+  --color-card: var(--k-panel);
+  --color-side: var(--k-side);
+  --color-ink: var(--k-ink);
+  --color-night: var(--k-ink);
+  --color-muted: var(--k-muted);
+  --color-faint: var(--k-faint);
+  --color-line: var(--k-line);
+  --color-line2: var(--k-line2);
+  --color-accent: var(--k-accent);
+  --color-accent-soft: var(--k-accent-soft);
+  --color-adire-50: var(--k-accent-soft);
+  --color-adire-100: var(--k-accent-100);
+  --color-adire-300: var(--k-accent-300);
+  --color-adire-600: var(--k-accent);
+  --color-adire-800: var(--k-accent);
+  --color-adire-900: var(--k-ink);
+  --color-btn: var(--k-btn);
+  --color-btn-ink: var(--k-btn-ink);
+  --color-gold: var(--k-gold);
+  --color-gold-50: var(--k-gold-soft);
+  --color-gold-ink: var(--k-gold-ink);
+  --color-gold-line: var(--k-gold-line);
+  --color-haze-50: var(--k-gold-soft);
+  --color-paid: var(--k-paid);
+  --color-paid-50: var(--k-paid-soft);
+  --color-missed: var(--k-missed);
+  --color-missed-50: var(--k-missed-soft);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* The sky itself never changes with the theme: it is the brand. */
 @theme {
-  /* sky */
-  --color-night: #151a45;
+  --color-sky-night: #151a45;
   --color-dawn: #2e3a9e;
   --color-dusk: #7a63b0;
   --color-haze: #f3c9a6;
-  --color-haze-50: #fbeee2;
-
-  /* surfaces + text */
-  --color-paper: #f2f3f9;
-  --color-card: #ffffff;
-  --color-ink: #161a33;
-  --color-muted: #555b7c;
-  --color-line: #dde0ee;
-
-  /* adire indigo scale (actions, links, rings) */
-  --color-adire-50: #edeffb;
-  --color-adire-100: #dbe0f6;
-  --color-adire-300: #8e99de;
-  --color-adire-600: #3442b4;
-  --color-adire-800: #222c7e;
-  --color-adire-900: #151a45;
-
-  /* money arriving */
-  --color-gold: #eba53a;
-  --color-gold-50: #fdf1dc;
-
-  /* status */
-  --color-paid: #157a52;
-  --color-paid-50: #e3f3ea;
-  --color-missed: #b3402c;
-  --color-missed-50: #fae8e4;
-
-  --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-pill: 999px;
 
@@ -72,27 +135,28 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    /* Young Serif ships one weight: never fake a bold version of it. */
-    font-synthesis-weight: none;
-    /* A money app: figures always sit level (the display serif defaults to old-style). */
+    -webkit-font-smoothing: antialiased;
     font-variant-numeric: lining-nums;
   }
   body {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--k-bg);
+    color: var(--k-ink);
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.55;
     min-height: 100dvh;
+    transition:
+      background-color 0.4s ease,
+      color 0.4s ease;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.12;
-    color: var(--color-night);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--k-ink);
     text-wrap: balance;
   }
   p {
@@ -105,8 +169,13 @@
     /* 16px+ prevents iOS zoom on focus */
     font-size: max(16px, 1em);
   }
+  input,
+  select,
+  textarea {
+    color: var(--k-ink);
+  }
   :focus-visible {
-    outline: 3px solid var(--color-adire-300);
+    outline: 3px solid var(--k-accent-300);
     outline-offset: 2px;
   }
   button {
@@ -121,14 +190,21 @@
   }
 }
 
-/* Money sits level: lining, tabular figures (the display serif defaults to old-style). */
+/* Money sits level. */
 @utility tabular {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* The dawn sky as a flat fill, for cards and bands that echo the hero. */
+/* The dawn sky as a flat fill, for bands that echo the hero. */
 @utility sky {
-  background: linear-gradient(180deg, var(--color-night) 0%, var(--color-dawn) 46%, var(--color-dusk) 74%, var(--color-haze) 100%);
+  background: linear-gradient(180deg, #151a45 0%, #2e3a9e 46%, #7a63b0 74%, #f3c9a6 100%);
+}
+
+/* Theme-aware raised surface. */
+@utility surface {
+  background: var(--k-panel);
+  border: 1px solid var(--k-line);
+  box-shadow: var(--k-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {
