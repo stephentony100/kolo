@@ -160,10 +160,12 @@
     letter-spacing: -0.035em;
     line-height: 1.1;
     color: var(--k-ink);
-    text-wrap: balance;
+    /* The style longhands, not the `text-wrap` shorthand: the shorthand also resets wrapping to "wrap", which would
+       override a parent's whitespace-nowrap (e.g. member names in the who-paid table). */
+    text-wrap-style: balance;
   }
   p {
-    text-wrap: pretty;
+    text-wrap-style: pretty;
   }
   input,
   select,
@@ -330,7 +332,7 @@
 }
 @media (min-width: 768px) {
   .k-hero-scrim {
-    background: radial-gradient(ellipse 64% 72% at 20% 50%, rgb(10 12 40 / 0.46), transparent 72%);
+    background: radial-gradient(ellipse 72% 78% at 20% 50%, rgb(10 12 40 / 0.62), transparent 76%);
   }
 }
 .k-hero-fade {

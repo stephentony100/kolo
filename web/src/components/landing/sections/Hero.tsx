@@ -35,7 +35,7 @@ export function Hero({
           <h1 className="mt-3.5 text-[42px] leading-[0.98] font-semibold tracking-[-0.055em] text-white [text-shadow:0_2px_30px_rgb(10_12_40/0.35)] sm:text-[56px] xl:text-[80px] xl:leading-[0.97]">
             Save with your people. Get paid in US stocks.
           </h1>
-          <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.5] text-white/90 [text-shadow:0_1px_18px_rgb(10_12_40/0.55)] sm:text-[18px]">
+          <p className="mt-5 max-w-[46ch] text-[17px] leading-[1.5] text-white [text-shadow:0_1px_18px_rgb(10_12_40/0.55)] sm:text-[18px]">
             Kolo is your ajo, on Base. Everyone puts in a little each week, and when it&apos;s your turn the pot arrives as
             shares of companies like NVIDIA and Apple.
           </p>

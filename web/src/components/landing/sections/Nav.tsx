@@ -29,7 +29,7 @@ export function Nav({ onOpen, pending }: { onOpen: () => void; pending: boolean 
     <nav
       aria-label="Main"
       className={`fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-40 flex w-[min(1160px,calc(100%-24px))] -translate-x-1/2 items-center justify-between rounded-full border py-2 pr-2 pl-5 backdrop-blur-[16px] backdrop-saturate-[1.4] transition-[background-color,color,border-color] duration-300 sm:top-4 sm:w-[min(1160px,calc(100%-32px))] ${
-        solid ? "border-line bg-[color-mix(in_srgb,var(--k-panel)_84%,transparent)] text-ink" : "border-white/15 bg-white/[0.08] text-white"
+        solid ? "border-line bg-[color-mix(in_srgb,var(--k-panel)_84%,transparent)] text-ink" : "border-white/15 bg-[rgb(10_12_40/0.18)] text-white"
       }`}
     >
       <a href="#top" aria-label="Kolo, back to top">
@@ -37,7 +37,7 @@ export function Nav({ onOpen, pending }: { onOpen: () => void; pending: boolean 
       </a>
       <div className="hidden items-center gap-7 text-[14px] md:flex">
         {LINKS.map(([label, href]) => (
-          <a key={href} href={href} className="opacity-80 transition-opacity hover:opacity-100">
+          <a key={href} href={href} className="opacity-90 transition-opacity hover:opacity-100">
             {label}
           </a>
         ))}
