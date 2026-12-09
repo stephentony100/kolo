@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useBlock, usePublicClient, useReadContract, useReadContracts } from "wagmi";
-import { erc20Abi, parseAbi, parseAbiItem, type Address } from "viem";
+import { erc20Abi, getAddress, parseAbi, parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 import { koloCirclesAbi, stockByToken, STOCKS, type Stock } from "@kolo/shared";
-import { AGENT_URL, CONTRACTS, DEPLOY_BLOCK } from "@/lib/chain";
+import { AGENT_URL, agentFetch, CONTRACTS } from "@/lib/chain";
+import { getLogsChunked } from "@/lib/logs";
 
 const multiplierAbi = parseAbi(["function uiMultiplier() view returns (uint256)"]);
 
@@ -221,22 +222,35 @@ export function useMyCircleIds(address?: Address) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/circles?member=${address}`);
+          const r = await agentFetch(`/circles?member=${address}`);
           if (r.ok) return ((await r.json()).ids as string[]).map((x) => BigInt(x));
         } catch {}
       }
-      const logs = await client!.getLogs({
+      const logs = await getLogsChunked(client as PublicClient, {
         address: CONTRACTS.circles,
         event: joinedEvent,
         args: { member: address },
-        fromBlock: DEPLOY_BLOCK,
       });
       return [...new Set(logs.map((l) => l.args.id!))].sort((a, b) => Number(b - a));
     },
   });
 }
 
-/** Payout history for a circle, with tx hashes for Basescan links. */
+/** A payout as the agent serves it: amounts as decimal strings, addresses lowercase. */
+type AgentPayout = { id?: string; round: number; recipient: string; usdcIn: string; outs: string[]; held: boolean; tx: string; ts: number };
+
+function fromAgent(p: AgentPayout) {
+  return {
+    round: p.round,
+    recipient: getAddress(p.recipient),
+    usdcIn: BigInt(p.usdcIn),
+    outs: p.outs.map((x) => BigInt(x)),
+    held: p.held,
+    tx: p.tx as Hex,
+  };
+}
+
+/** Payout history for a circle, with tx hashes for Basescan links: from the agent's index, falling back to RoundPaid logs. */
 export function usePayouts(id?: bigint) {
   const client = usePublicClient();
   return useQuery({
@@ -244,11 +258,16 @@ export function usePayouts(id?: bigint) {
     enabled: Boolean(id !== undefined && client),
     refetchInterval: 10_000,
     queryFn: async () => {
-      const logs = await client!.getLogs({
+      if (AGENT_URL) {
+        try {
+          const r = await agentFetch(`/payouts?circle=${id}`);
+          if (r.ok) return ((await r.json()).payouts as AgentPayout[]).map(fromAgent);
+        } catch {}
+      }
+      const logs = await getLogsChunked(client as PublicClient, {
         address: CONTRACTS.circles,
         event: paidEvent,
         args: { id },
-        fromBlock: DEPLOY_BLOCK,
       });
       return logs.map((l) => ({
         round: Number(l.args.round),
@@ -258,6 +277,80 @@ export function usePayouts(id?: bigint) {
         held: l.args.held!,
         tx: l.transactionHash,
       }));
+    },
+  });
+}
+
+/** The latest payouts across every circle, newest first, with block times. Read-only (public stats page). */
+export function useRecentPayouts(limit = 8) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["recentPayouts", limit, CONTRACTS.circles],
+    enabled: Boolean(client),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      if (AGENT_URL) {
+        try {
+          const r = await agentFetch(`/payouts/recent?limit=${limit}`);
+          if (r.ok)
+            return ((await r.json()).payouts as AgentPayout[]).map((p) => ({
+              id: BigInt(p.id!),
+              ...fromAgent(p),
+              ts: p.ts as number | undefined,
+            }));
+        } catch {}
+      }
+      const logs = await getLogsChunked(client as PublicClient, { address: CONTRACTS.circles, event: paidEvent });
+      const recent = logs.slice(-limit).reverse();
+      const blocks = [...new Set(recent.map((l) => l.blockNumber))];
+      const times = new Map(
+        await Promise.all(
+          blocks.map(async (n) => [n, Number((await client!.getBlock({ blockNumber: n })).timestamp)] as const),
+        ),
+      );
+      return recent.map((l) => ({
+        id: l.args.id!,
+        round: Number(l.args.round),
+        recipient: l.args.recipient!,
+        usdcIn: l.args.usdcIn!,
+        outs: [...(l.args.outs ?? [])],
+        held: l.args.held!,
+        tx: l.transactionHash,
+        ts: times.get(l.blockNumber),
+      }));
+    },
+  });
+}
+
+const missedEvent = parseAbiItem(
+  "event ContributionMissed(uint256 indexed id, uint256 indexed round, address indexed member, bool coveredByDeposit)",
+);
+
+/** Rounds members didn't pay by the end of the grace period, and whether their deposit covered it: agent first, then logs. Read-only. */
+export function useMissedContributions(id?: bigint) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["missed", id?.toString(), CONTRACTS.circles],
+    enabled: Boolean(id !== undefined && client),
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      if (AGENT_URL) {
+        try {
+          const r = await agentFetch(`/missed?circle=${id}`);
+          if (r.ok)
+            return ((await r.json()).missed as { round: number; member: string; coveredByDeposit: boolean }[]).map((m) => ({
+              round: m.round,
+              member: getAddress(m.member),
+              covered: m.coveredByDeposit,
+            }));
+        } catch {}
+      }
+      const logs = await getLogsChunked(client as PublicClient, {
+        address: CONTRACTS.circles,
+        event: missedEvent,
+        args: { id },
+      });
+      return logs.map((l) => ({ round: Number(l.args.round), member: l.args.member!, covered: l.args.coveredByDeposit! }));
     },
   });
 }
@@ -291,7 +384,7 @@ export function useWaitingReason(key?: string) {
     enabled: Boolean(key && AGENT_URL),
     refetchInterval: 30_000,
     queryFn: async () => {
-      const r = await fetch(`${AGENT_URL}/status?key=${encodeURIComponent(key!)}`);
+      const r = await agentFetch(`/status?key=${encodeURIComponent(key!)}`);
       return ((await r.json()).waiting as { reason: string; since: number } | null) ?? null;
     },
   });
@@ -316,7 +409,7 @@ export function useRecap(id?: bigint) {
     enabled: Boolean(id !== undefined && AGENT_URL),
     refetchInterval: 60_000,
     queryFn: async () => {
-      const r = await fetch(`${AGENT_URL}/recap?circle=${id}`);
+      const r = await agentFetch(`/recap?circle=${id}`);
       return ((await r.json()).recap as { text: string; ai: boolean; at: number } | null) ?? null;
     },
   });

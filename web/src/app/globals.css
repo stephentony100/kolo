@@ -1,46 +1,112 @@
 @import "tailwindcss";
 
+/* `dark:` follows the chosen theme (data-theme), not only the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
-  Kolo design tokens: "Harmattan sunrise".
-  A dawn over the Lagos lagoon carries the brand: night indigo (adire) at the top of the sky, harmattan haze at
-  the horizon, and a gold sun. Gold is reserved for money arriving (a payout, your turn). The app itself sits on a
-  cool morning mist so the sky moments stand out.
+  Kolo design tokens. The identity is a dawn over the Lagos lagoon (sunrise in light mode, blue hour in dark).
+  Gold is reserved for money arriving (a payout, your turn, what's up next); green and red only ever mean paid and
+  missed. Every colour is a variable so the whole app flips with [data-theme=dark].
 */
+:root {
+  --k-bg: #f6f7fb;
+  --k-bg2: #eef0f6;
+  --k-panel: #ffffff;
+  --k-side: #fbfbfd;
+  --k-ink: #0f1330;
+  --k-muted: #5b6180;
+  --k-faint: #8a8fa8;
+  --k-line: #e3e6ef;
+  --k-line2: #eef0f5;
+  --k-accent: #3442b4;
+  --k-accent-soft: #eef0fb;
+  --k-accent-100: #dbe0f6;
+  --k-accent-300: #8e99de;
+  --k-gold: #e39a2d;
+  --k-gold-soft: #fdf3e1;
+  --k-gold-ink: #7a4f0c;
+  --k-gold-line: #f3dcb0;
+  --k-paid: #12805a;
+  --k-paid-soft: #e4f4ec;
+  --k-missed: #c2412d;
+  --k-missed-soft: #fbeae6;
+  --k-btn: #0f1330;
+  --k-btn-ink: #ffffff;
+  --k-shadow: 0 1px 2px rgb(15 19 48 / 0.04), 0 8px 24px -12px rgb(15 19 48 / 0.12);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --k-bg: #070a1c;
+  --k-bg2: #0a0e25;
+  --k-panel: #0d1230;
+  --k-side: #090d22;
+  --k-ink: #eef0fb;
+  --k-muted: #9aa0bf;
+  --k-faint: #6c7293;
+  --k-line: #1b2145;
+  --k-line2: #151a3a;
+  --k-accent: #8c97ff;
+  --k-accent-soft: #151b45;
+  --k-accent-100: #1d2456;
+  --k-accent-300: #5b66c9;
+  --k-gold: #f2b14d;
+  --k-gold-soft: #251d0e;
+  --k-gold-ink: #f6c36e;
+  --k-gold-line: #4a3714;
+  --k-paid: #3fcf8e;
+  --k-paid-soft: #0d2a21;
+  --k-missed: #ff7a66;
+  --k-missed-soft: #2c1511;
+  --k-btn: #eef0fb;
+  --k-btn-ink: #0b0f2e;
+  --k-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -14px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--k-bg);
+  --color-bg2: var(--k-bg2);
+  --color-paper: var(--k-bg);
+  --color-panel: var(--k-panel);
+  --color-card: var(--k-panel);
+  --color-side: var(--k-side);
+  --color-ink: var(--k-ink);
+  --color-night: var(--k-ink);
+  --color-muted: var(--k-muted);
+  --color-faint: var(--k-faint);
+  --color-line: var(--k-line);
+  --color-line2: var(--k-line2);
+  --color-accent: var(--k-accent);
+  --color-accent-soft: var(--k-accent-soft);
+  --color-adire-50: var(--k-accent-soft);
+  --color-adire-100: var(--k-accent-100);
+  --color-adire-300: var(--k-accent-300);
+  --color-adire-600: var(--k-accent);
+  --color-adire-800: var(--k-accent);
+  --color-adire-900: var(--k-ink);
+  --color-btn: var(--k-btn);
+  --color-btn-ink: var(--k-btn-ink);
+  --color-gold: var(--k-gold);
+  --color-gold-50: var(--k-gold-soft);
+  --color-gold-ink: var(--k-gold-ink);
+  --color-gold-line: var(--k-gold-line);
+  --color-haze-50: var(--k-gold-soft);
+  --color-paid: var(--k-paid);
+  --color-paid-50: var(--k-paid-soft);
+  --color-missed: var(--k-missed);
+  --color-missed-50: var(--k-missed-soft);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* The sky itself never changes with the theme: it is the brand. */
 @theme {
-  /* sky */
-  --color-night: #151a45;
+  --color-sky-night: #151a45;
   --color-dawn: #2e3a9e;
   --color-dusk: #7a63b0;
   --color-haze: #f3c9a6;
-  --color-haze-50: #fbeee2;
-
-  /* surfaces + text */
-  --color-paper: #f2f3f9;
-  --color-card: #ffffff;
-  --color-ink: #161a33;
-  --color-muted: #555b7c;
-  --color-line: #dde0ee;
-
-  /* adire indigo scale (actions, links, rings) */
-  --color-adire-50: #edeffb;
-  --color-adire-100: #dbe0f6;
-  --color-adire-300: #8e99de;
-  --color-adire-600: #3442b4;
-  --color-adire-800: #222c7e;
-  --color-adire-900: #151a45;
-
-  /* money arriving */
-  --color-gold: #eba53a;
-  --color-gold-50: #fdf1dc;
-
-  /* status */
-  --color-paid: #157a52;
-  --color-paid-50: #e3f3ea;
-  --color-missed: #b3402c;
-  --color-missed-50: #fae8e4;
-
-  --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-pill: 999px;
 
@@ -72,31 +138,34 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    /* Young Serif ships one weight: never fake a bold version of it. */
-    font-synthesis-weight: none;
-    /* A money app: figures always sit level (the display serif defaults to old-style). */
+    -webkit-font-smoothing: antialiased;
     font-variant-numeric: lining-nums;
   }
   body {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--k-bg);
+    color: var(--k-ink);
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.55;
     min-height: 100dvh;
+    transition:
+      background-color 0.4s ease,
+      color 0.4s ease;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.12;
-    color: var(--color-night);
-    text-wrap: balance;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--k-ink);
+    /* The style longhands, not the `text-wrap` shorthand: the shorthand also resets wrapping to "wrap", which would
+       override a parent's whitespace-nowrap (e.g. member names in the who-paid table). */
+    text-wrap-style: balance;
   }
   p {
-    text-wrap: pretty;
+    text-wrap-style: pretty;
   }
   input,
   select,
@@ -105,8 +174,13 @@
     /* 16px+ prevents iOS zoom on focus */
     font-size: max(16px, 1em);
   }
+  input,
+  select,
+  textarea {
+    color: var(--k-ink);
+  }
   :focus-visible {
-    outline: 3px solid var(--color-adire-300);
+    outline: 3px solid var(--k-accent-300);
     outline-offset: 2px;
   }
   button {
@@ -121,14 +195,21 @@
   }
 }
 
-/* Money sits level: lining, tabular figures (the display serif defaults to old-style). */
+/* Money sits level. */
 @utility tabular {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* The dawn sky as a flat fill, for cards and bands that echo the hero. */
+/* The dawn sky as a flat fill, for bands that echo the hero. */
 @utility sky {
-  background: linear-gradient(180deg, var(--color-night) 0%, var(--color-dawn) 46%, var(--color-dusk) 74%, var(--color-haze) 100%);
+  background: linear-gradient(180deg, #151a45 0%, #2e3a9e 46%, #7a63b0 74%, #f3c9a6 100%);
+}
+
+/* Theme-aware raised surface. */
+@utility surface {
+  background: var(--k-panel);
+  border: 1px solid var(--k-line);
+  box-shadow: var(--k-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -139,4 +220,207 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ------------------------------------------------------------------ SkyCard (tier-2 sky)
+   A small live sky for in-app money moments. Light: sunrise over the lagoon. Dark: the sun sets behind the
+   horizon, the stars come out and Lagos switches its lights on. Transform/opacity only. */
+.k-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+.k-sky > .k-sky-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: opacity 2.6s ease;
+}
+.k-sky > .k-sky-day {
+  background:
+    radial-gradient(120% 70% at 70% 100%, rgb(255 196 140 / 0.75), transparent 60%),
+    linear-gradient(180deg, #232f7c 0%, #4152ad 38%, #9a82c0 70%, #efc0a0 100%);
+}
+.k-sky > .k-sky-night {
+  opacity: 0;
+  background:
+    radial-gradient(90% 40% at 70% 100%, rgb(238 120 70 / 0.55), transparent 70%),
+    radial-gradient(80% 50% at 70% 100%, rgb(140 60 120 / 0.4), transparent 70%),
+    linear-gradient(180deg, #03051a 0%, #0b1240 45%, #22296a 80%, #4a3a78 100%);
+}
+[data-theme="dark"] .k-sky > .k-sky-night {
+  opacity: 1;
+}
+.k-sky > .k-sky-sun {
+  position: absolute;
+  left: 70%;
+  bottom: 22px;
+  z-index: -1;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe3a8 45%, #f6b45a 75%, rgb(246 180 90 / 0) 76%);
+  box-shadow: 0 0 60px 26px rgb(255 205 140 / 0.42);
+  transition:
+    transform 2.6s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 2.6s ease;
+}
+[data-theme="dark"] .k-sky > .k-sky-sun {
+  transform: translateY(120px);
+  opacity: 0;
+}
+.k-sky > .k-sky-stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 3s ease 1s;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 40%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff, transparent), radial-gradient(1px 1px at 58% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 76% 16%, #fff, transparent), radial-gradient(1.3px 1.3px at 88% 36%, #fff, transparent),
+    radial-gradient(1px 1px at 94% 10%, #fff, transparent), radial-gradient(1px 1px at 36% 24%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 8%, #fff, transparent);
+}
+[data-theme="dark"] .k-sky > .k-sky-stars {
+  opacity: 0.85;
+}
+.k-sky .k-sky-win {
+  opacity: 0;
+  transition: opacity 1.2s ease 1.2s;
+}
+[data-theme="dark"] .k-sky .k-sky-win {
+  opacity: 1;
+}
+.k-sky > .k-sky-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ Landing
+   Hero: the still of the 3D scene is the first paint (and the whole sky for reduced motion, Save-Data, low-end
+   devices and no WebGL). The browser only downloads the still for the active theme. */
+.k-hero-still {
+  background:
+    url("/sky/light.jpg") center / cover no-repeat,
+    linear-gradient(180deg, #1b2466, #3a4aa8 40%, #8f78bd 62%, #f4c39c 76%, #2a2558 77%, #0b0f2e);
+}
+[data-theme="dark"] .k-hero-still {
+  background:
+    url("/sky/dark.jpg") center / cover no-repeat,
+    linear-gradient(180deg, #03051a, #0b1240 50%, #3a2f6a 74%, #0b0f2e 77%, #03051a);
+}
+/* Portrait phones only ever show the centre 9:16 of the 16:9 still (cover, centred), so they get exactly that crop. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .k-hero-still {
+    background-image: url("/sky/light-portrait.jpg"), linear-gradient(180deg, #1b2466, #3a4aa8 40%, #8f78bd 62%, #f4c39c 76%, #2a2558 77%, #0b0f2e);
+  }
+  [data-theme="dark"] .k-hero-still {
+    background-image: url("/sky/dark-portrait.jpg"), linear-gradient(180deg, #03051a, #0b1240 50%, #3a2f6a 74%, #0b0f2e 77%, #03051a);
+  }
+}
+/* Legibility over the sky: a top-down veil on phones (the copy spans the width and runs over the bright water),
+   a radial pool behind the copy column from tablet up. The light sky is brighter, so its veil holds deeper down to
+   the end of the body copy (phones: copy ends ~390px down; tablet/desktop: a band that follows the copy's vh-based
+   top padding), keeping white body text at 4.5:1 or more. The dark sky keeps the plain veil. */
+.k-hero-scrim {
+  background: linear-gradient(180deg, rgb(10 12 40 / 0.46) 0, rgb(10 12 40 / 0.43) 410px, rgb(10 12 40 / 0.22) 72%, rgb(10 12 40 / 0) 92%);
+}
+[data-theme="dark"] .k-hero-scrim {
+  background: linear-gradient(180deg, rgb(10 12 40 / 0.42) 0%, rgb(10 12 40 / 0.34) 45%, rgb(10 12 40 / 0.22) 72%, rgb(10 12 40 / 0) 92%);
+}
+@media (min-width: 768px) {
+  .k-hero-scrim {
+    background:
+      radial-gradient(ellipse 72% 78% at 20% 50%, rgb(10 12 40 / 0.62), transparent 76%),
+      linear-gradient(180deg, rgb(10 12 40 / 0.12) 0, rgb(10 12 40 / 0.3) calc(19vh + 140px), rgb(10 12 40 / 0.26) calc(19vh + 250px), transparent calc(19vh + 380px));
+  }
+  [data-theme="dark"] .k-hero-scrim {
+    background: radial-gradient(ellipse 72% 78% at 20% 50%, rgb(10 12 40 / 0.62), transparent 76%);
+  }
+}
+@media (min-width: 1280px) {
+  .k-hero-scrim {
+    background:
+      radial-gradient(ellipse 72% 78% at 20% 50%, rgb(10 12 40 / 0.62), transparent 76%),
+      linear-gradient(180deg, rgb(10 12 40 / 0.12) 0, rgb(10 12 40 / 0.3) calc(21vh + 260px), rgb(10 12 40 / 0.26) calc(21vh + 370px), transparent calc(21vh + 500px));
+  }
+  [data-theme="dark"] .k-hero-scrim {
+    background: radial-gradient(ellipse 72% 78% at 20% 50%, rgb(10 12 40 / 0.62), transparent 76%);
+  }
+}
+.k-hero-fade {
+  background: linear-gradient(180deg, transparent, var(--k-bg));
+  transition: background 0.5s ease;
+}
+
+/* Sections fade and rise 24px into place once. Reduced motion: no hiding at all. */
+@media (prefers-reduced-motion: no-preference) {
+  .k-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .k-reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The closing "Your turn in the sun" band: sunrise in light; in dark the sun sets and the stars come out. */
+.k-final > .k-final-day,
+.k-final > .k-final-night {
+  transition: opacity 2.6s ease;
+}
+.k-final > .k-final-day {
+  background:
+    radial-gradient(70% 60% at 50% 100%, rgb(255 200 140 / 0.85), transparent 65%),
+    linear-gradient(180deg, #1b2466, #3a4aa8 40%, #9a82c0 72%, #f4c39c);
+}
+.k-final > .k-final-night {
+  opacity: 0;
+  background:
+    radial-gradient(70% 40% at 50% 100%, rgb(238 120 70 / 0.55), transparent 70%),
+    linear-gradient(180deg, #02041a, #0b1240 50%, #2a2a6e 82%, #4a3a78);
+}
+[data-theme="dark"] .k-final > .k-final-night {
+  opacity: 1;
+}
+.k-final > .k-final-sun {
+  left: 50%;
+  bottom: -40px;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe3a8 45%, #f6b45a 75%, rgb(246 180 90 / 0) 76%);
+  box-shadow: 0 0 120px 50px rgb(255 205 140 / 0.45);
+  transition:
+    transform 2.6s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 2.6s ease;
+}
+[data-theme="dark"] .k-final > .k-final-sun {
+  transform: translateY(160px);
+  opacity: 0;
+}
+.k-final > .k-final-stars {
+  opacity: 0;
+  transition: opacity 3s ease 1s;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 40%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff, transparent), radial-gradient(1px 1px at 58% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 76% 16%, #fff, transparent), radial-gradient(1.3px 1.3px at 88% 36%, #fff, transparent),
+    radial-gradient(1px 1px at 94% 10%, #fff, transparent), radial-gradient(1px 1px at 6% 50%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 8%, #fff, transparent);
+}
+[data-theme="dark"] .k-final > .k-final-stars {
+  opacity: 0.85;
 }

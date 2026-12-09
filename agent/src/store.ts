@@ -18,13 +18,33 @@ export type CircleIndex = {
 
 export type GoalIndex = { id: string; owner: string; autosave: boolean };
 
+/** One RoundPaid event. Amounts are decimal strings (JSON has no bigint). */
+export type PayoutRecord = {
+  circle: string;
+  round: number;
+  recipient: string;
+  usdcIn: string;
+  outs: string[];
+  held: boolean;
+  tx: string;
+  ts: number;
+};
+
+/** One ContributionMissed event. */
+export type MissedRecord = { circle: string; round: number; member: string; coveredByDeposit: boolean };
+
 export type State = {
-  version: 1;
+  /** 2: adds payouts + missed. Older files are re-indexed on load so those lists are complete. */
+  version: 2;
   /** Index is reset when the contracts change (e.g. a new local deploy). */
   contracts: string;
   lastBlock: string;
   circles: Record<string, CircleIndex>;
   goals: Record<string, GoalIndex>;
+  /** Every payout, in chain order, so the web never has to scan logs for history (public RPCs cap eth_getLogs). */
+  payouts: PayoutRecord[];
+  /** Every missed contribution, in chain order. */
+  missed: MissedRecord[];
   stats: {
     wallets: string[];
     circlesCreated: number;
@@ -52,11 +72,13 @@ const FILE = () => path.join(config.dataDir, "state.json");
 
 function empty(contracts: string): State {
   return {
-    version: 1,
+    version: 2,
     contracts,
     lastBlock: (config.fromBlock - 1n).toString(),
     circles: {},
     goals: {},
+    payouts: [],
+    missed: [],
     stats: {
       wallets: [],
       circlesCreated: 0,
@@ -79,10 +101,13 @@ function empty(contracts: string): State {
 export function loadState(): State {
   const contracts = `${config.circles}:${config.vault}`.toLowerCase();
   try {
-    const s = JSON.parse(fs.readFileSync(FILE(), "utf8")) as State;
-    if (s.contracts === contracts) return s;
+    const s = JSON.parse(fs.readFileSync(FILE(), "utf8")) as Omit<State, "version"> & { version: number };
     // New deployment: keep push subscriptions, rebuild the index.
-    return { ...empty(contracts), subscriptions: s.subscriptions ?? {} };
+    if (s.contracts !== contracts) return { ...empty(contracts), subscriptions: s.subscriptions ?? {} };
+    if (s.version === 2 && Array.isArray(s.payouts) && Array.isArray(s.missed)) return s as State;
+    // Older file, written before payouts/missed were indexed: rebuild the index from the deploy block so those lists
+    // are complete. Keeps subscriptions, recaps and the sent log (so a resync never re-sends a notification).
+    return { ...empty(contracts), subscriptions: s.subscriptions ?? {}, sent: s.sent ?? {}, waiting: s.waiting ?? {}, recaps: s.recaps };
   } catch {
     return empty(contracts);
   }

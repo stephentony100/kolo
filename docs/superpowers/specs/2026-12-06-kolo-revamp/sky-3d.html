@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kolo sky prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#05071c;overflow:hidden;font-family:Geist,system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;background:linear-gradient(180deg,#1b2466,#3a4aa8 40%,#8f78bd 62%,#f4c39c 80%,#2a2558 81%,#0b0f2e)}
+  canvas{display:block;width:100%;height:100%}
+  #arc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  #scrim{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 22% 42%,rgba(12,14,48,.32),transparent 70%)}
+  nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);width:min(1120px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 20px;border-radius:999px;background:rgba(255,255,255,.08);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.14)}
+  .logo{font-weight:700;font-size:20px;letter-spacing:-.05em}.logo b{color:#f6b04a}
+  nav .links{display:flex;gap:28px;font-size:14px;color:rgba(255,255,255,.78)}
+  nav .cta{background:#fff;color:#0b0f2e;border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px}
+  .copy{position:fixed;left:max(16px,calc(50% - 560px));top:19vh;max-width:620px}
+  .ey{font-family:'Geist Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+  h1{font-size:clamp(40px,6.2vw,78px);font-weight:600;letter-spacing:-.055em;line-height:.98;margin:14px 0 0;text-wrap:balance}
+  .sub{margin-top:18px;font-size:18px;line-height:1.5;color:rgba(255,255,255,.82);max-width:44ch}
+  .btns{display:flex;gap:10px;margin-top:28px}
+  .b1{background:#fff;color:#0b0f2e;border-radius:999px;padding:14px 22px;font-weight:600;font-size:16px;box-shadow:0 10px 40px -10px rgba(0,0,0,.5)}
+  .b2{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:13px 20px;font-weight:500;font-size:16px;background:rgba(255,255,255,.06);backdrop-filter:blur(8px)}
+  .ctrl{position:fixed;right:20px;bottom:20px;display:flex;gap:8px;align-items:center}
+  .seg{display:flex;padding:4px;border-radius:999px;background:rgba(10,12,40,.45);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14)}
+  .seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;color:rgba(255,255,255,.75)}
+  .seg button.on{background:#fff;color:#0b0f2e}
+  .hint{position:fixed;left:20px;bottom:22px;font-family:'Geist Mono',monospace;font-size:11px;color:rgba(255,255,255,.55)}
+  @media (max-width:720px){nav .links{display:none}.copy{top:14vh}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="scrim"></div>
+<nav><span class="logo">kolo<b>.</b></span><span class="links"><span>How it works</span><span>Safety</span><span>Stocks</span><span>FAQ</span></span><span class="cta">Open app</span></nav>
+<div class="copy">
+  <div class="ey">Savings circles on Base</div>
+  <h1>Save with your people. Get paid in US stocks.</h1>
+  <p class="sub">Your ajo, with the pot arriving as tokenized NVIDIA and Apple. Face ID sign-up, no seed phrase, no gas.</p>
+  <div class="btns"><span class="b1">Start with Face ID</span><span class="b2">I have a wallet</span></div>
+</div>
+<div class="ctrl">
+  <button id="replay" class="seg" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-size:13px;background:rgba(10,12,40,.45);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px)">Replay</button>
+  <div class="seg"><button id="bLight">Light</button><button id="bDark">Dark</button></div>
+</div>
+<div class="hint">prototype · three.js + GSAP · real-time water reflections</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { Water } from 'three/addons/objects/Water.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 300, 3800);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 14000);
+camera.position.set(0, 9, 140);
+const look = new THREE.Vector3(0, 9 + Math.tan(THREE.MathUtils.degToRad(10.5)) * 1000, -860);
+camera.lookAt(look);
+
+// shared state, driven by GSAP
+const S = { el: -4, night: 0, lights: 0, exposure: 0.75 };
+const U = { uNight: { value: 0 }, uLights: { value: 0 }, uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3() } };
+let rnd = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+// ---------------------------------------------------------------- sky (art-directed atmosphere)
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(6000, 64, 32),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: U,
+    vertexShader: `varying vec3 vDir; void main(){ vec4 wp = modelMatrix*vec4(position,1.); vDir = wp.xyz - cameraPosition; gl_Position = projectionMatrix*viewMatrix*wp; gl_Position.z = gl_Position.w; }`,
+    fragmentShader: `
+      uniform vec3 uSunDir; uniform float uNight; uniform float uTime; varying vec3 vDir;
+      float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
+      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<6;i++){ v+=a*noise(p); p=p*2.03+vec2(17.1,3.7); a*=.5; } return v; }
+      void main(){
+        vec3 d = normalize(vDir);
+        float h = d.y, hp = max(h, 0.);
+        float sd = dot(d, uSunDir);
+        float azc = dot(normalize(d.xz+1e-5), normalize(uSunDir.xz+1e-5))*.5+.5;
+        float sunUp = smoothstep(-0.03, 0.05, uSunDir.y);
+        float N = uNight;
+
+        // vertical gradient: horizon -> mid -> zenith
+        vec3 zen = mix(vec3(.035,.08,.26), vec3(.004,.008,.035), N);
+        vec3 mid = mix(vec3(.16,.22,.48), vec3(.018,.032,.11), N);
+        vec3 hor = mix(vec3(.50,.36,.36), vec3(.06,.065,.17), N);
+        vec3 col = mix(hor, mid, smoothstep(0., .16, hp));
+        col = mix(col, zen, smoothstep(.12, .8, hp));
+
+        // warm band hugging the horizon on the sun's side (afterglow at blue hour)
+        float band = exp(-hp*mix(7.,24.,N)) * pow(azc, mix(2.5,5.,N));
+        col += mix(vec3(1.,.5,.2)*.95, vec3(.9,.3,.09)*.8, N) * band;
+        // magenta transition above the ember at blue hour
+        col += vec3(.26,.09,.22) * exp(-hp*11.) * pow(azc,2.) * N * .4;
+        // belt of Venus opposite the sun at dawn
+        col += vec3(.42,.22,.34) * exp(-hp*9.) * pow(1.-azc,2.5) * (1.-N) * .35;
+
+        // sun: wide Mie glow, tight halo, limb-darkened disk
+        float s = max(sd, 0.);
+        col += vec3(1.,.68,.4) * (pow(s,24.)*.11 + pow(s,160.)*.3 + pow(s,2500.)*1.1) * sunUp;
+        float disk = smoothstep(.99955, .99972, sd);
+        float limb = smoothstep(.99955, 1., sd);
+        col += mix(vec3(1.,.5,.22), vec3(1.,.88,.7), limb) * disk * 5.5 * sunUp;
+
+        // clouds on a virtual plane, lit from below toward the sun
+        vec2 cuv = d.xz/(hp+.055);
+        float c = fbm(cuv*.55 + vec2(uTime*.004, uTime*.001));
+        float c2 = fbm(cuv*1.7 - vec2(uTime*.006, 0.));
+        c = smoothstep(.5, .82, c*.75 + c2*.35) * smoothstep(0., .03, hp) * (1.-smoothstep(.12, .42, hp)) * mix(1., .55, N);
+        vec3 lit = mix(vec3(1.,.62,.42)*.85, vec3(.7,.24,.12)*.38, N);
+        vec3 dark = mix(vec3(.22,.18,.32), vec3(.01,.012,.04), N);
+        vec3 cc = mix(dark, lit, clamp(pow(azc,2.2)*.9 + (1.-N)*.15 - c2*.25, 0., 1.));
+        col = mix(col, cc, c*.92);
+
+        // stars
+        vec3 sp = d*260.; vec3 cell = floor(sp); vec3 f = fract(sp)-.5;
+        float r = fract(sin(dot(cell, vec3(12.9898,78.233,37.719)))*43758.5453);
+        float star = step(.993, r) * smoothstep(.13, 0., length(f)) * smoothstep(.03, .25, hp);
+        float tw = .55 + .45*sin(uTime*(1.5+r*3.) + r*800.);
+        col += vec3(.85,.9,1.) * star * tw * N * (1.-c) * (1.6 + 4.*step(.9988, r));
+
+        if (h < 0.) col = hor * .5;
+        gl_FragColor = vec4(col, 1.);
+      }`,
+  }),
+);
+scene.add(sky);
+
+// ---------------------------------------------------------------- lagoon (planar reflection + procedural ripples)
+function rippleNormals(size = 256) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const ctx = cv.getContext('2d'); const img = ctx.createImageData(size, size);
+  const waves = Array.from({ length: 22 }, () => ({ fx: Math.round((rnd() - .5) * 8), fy: Math.round((rnd() - .5) * 40) || 3, a: .3 + rnd(), p: rnd() * 6.28 }));
+  const H = (x, y) => waves.reduce((h, w) => h + w.a * Math.sin(6.2832 * (w.fx * x + w.fy * y) / size + w.p) / Math.hypot(w.fx, w.fy), 0);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = H(x + 1, y) - H(x - 1, y), dy = H(x, y + 1) - H(x, y - 1);
+    const n = new THREE.Vector3(-dx * 6, -dy * 6, 1).normalize(); const i = (y * size + x) * 4;
+    img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const water = new Water(new THREE.PlaneGeometry(30000, 30000), {
+  textureWidth: 1024, textureHeight: 1024, waterNormals: rippleNormals(),
+  sunDirection: new THREE.Vector3(), sunColor: 0xffd29a, waterColor: 0x1b2150, distortionScale: 1.5, fog: true,
+});
+water.rotation.x = -Math.PI / 2;
+water.material.uniforms.size.value = 7;
+water.material.uniforms.uRefl = { value: .95 };
+water.material.fragmentShader = 'uniform float uRefl;' + String.fromCharCode(10) + water.material.fragmentShader.replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( vec3( 0.04 ) + reflectionSample * uRefl + reflectionSample * specularLight )');
+scene.add(water);
+
+// ---------------------------------------------------------------- Lagos Island skyline + windows
+const bMat = new THREE.MeshBasicMaterial({ color: 0x3a3466, fog: true });
+const boxes = [], wins = [], antennas = [];
+for (let x = -2600; x < 2600;) { const w = 20 + rnd() * 40; const cx = x + w / 2; x += w + rnd() * 4; const far = true; boxes.push({ cx, w, h: 8 + rnd() * (Math.abs(cx) < 300 ? 6 : 30), z: -1750 - rnd() * 200, d: 20, far }); }
+for (let x = -2200; x < 2200;) {
+  const w = 14 + rnd() * 30; const cx = x + w / 2; x += w + rnd() * 8;
+  const nearSun = Math.abs(cx) < 230;
+  if (nearSun && rnd() < .8) continue;
+  const tower = (cx < -380 && cx > -1150) || (cx > 420 && cx < 1250);
+  const h = nearSun ? 5 + rnd() * 9 : tower && rnd() < .45 ? 38 + rnd() * 70 : 9 + rnd() * 26;
+  const z = -1150 - rnd() * 260, d = 18 + rnd() * 10;
+  boxes.push({ cx, w, h, z, d });
+  if (h > 40 && rnd() < .6) { const h2 = 8 + rnd() * h * .35; boxes.push({ cx: cx + (rnd() - .5) * w * .2, w: w * (.45 + rnd() * .25), h: h + h2, z, d: d * .7, top: true });
+    if (rnd() < .6) antennas.push(new THREE.Vector3(cx, h + h2 + 9, z)); }
+  for (let yy = 5; yy < h - 3; yy += 5.2) for (let xx = -w / 2 + 3; xx < w / 2 - 2; xx += 4.2)
+    if (rnd() < (tower ? .42 : .3)) wins.push({ x: cx + xx, y: yy, z: z + d / 2 + .3, seed: rnd() * .9, warm: rnd() < .78 });
+}
+const bGeo = new THREE.BoxGeometry(1, 1, 1);
+const bMesh = new THREE.InstancedMesh(bGeo, bMat, boxes.length);
+const m4 = new THREE.Matrix4();
+boxes.forEach((b, i) => { m4.compose(new THREE.Vector3(b.cx, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d)); bMesh.setMatrixAt(i, m4); });
+scene.add(bMesh);
+const antMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, .3, .2), fog: true });
+const antMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 8, 6), antMat, antennas.length);
+antennas.forEach((a, i) => { m4.makeTranslation(a.x, a.y, a.z); antMesh.setMatrixAt(i, m4); });
+scene.add(antMesh);
+const mastGeo = new THREE.BufferGeometry(); mastGeo.setAttribute('position', new THREE.Float32BufferAttribute(antennas.flatMap(a => [a.x, a.y - 9, a.z, a.x, a.y, a.z]), 3));
+const mastMat = new THREE.LineBasicMaterial({ color: 0x1a1a33, fog: true }); scene.add(new THREE.LineSegments(mastGeo, mastMat));
+
+const winMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, fog: true,
+  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uLights: U.uLights, uTime: U.uTime },
+  vertexShader: `attribute float aSeed; attribute vec3 aCol; varying float vSeed; varying vec3 vCol;
+    #include <fog_pars_vertex>
+    void main(){ vSeed=aSeed; vCol=aCol; vec4 mvPosition = viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;
+    #include <fog_vertex>
+    }`,
+  fragmentShader: `uniform float uLights; uniform float uTime; varying float vSeed; varying vec3 vCol;
+    #include <fog_pars_fragment>
+    void main(){ float on = smoothstep(vSeed, vSeed+.05, uLights); float fl = .82+.18*sin(uTime*(.6+vSeed*2.)+vSeed*97.);
+      gl_FragColor = vec4(vCol*fl*2.6, on);
+    #include <fog_fragment>
+    }`,
+});
+const wGeo = new THREE.PlaneGeometry(2.2, 3);
+const wMesh = new THREE.InstancedMesh(wGeo, winMat, wins.length);
+const aSeed = new Float32Array(wins.length), aCol = new Float32Array(wins.length * 3);
+wins.forEach((w, i) => {
+  m4.makeTranslation(w.x, w.y, w.z); wMesh.setMatrixAt(i, m4); aSeed[i] = w.seed;
+  const c = w.warm ? [1, .72, .38] : [.75, .86, 1]; aCol.set(c, i * 3);
+});
+wGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(aSeed, 1));
+wGeo.setAttribute('aCol', new THREE.InstancedBufferAttribute(aCol, 3));
+scene.add(wMesh);
+
+// ---------------------------------------------------------------- Lekki–Ikoyi Link Bridge
+const bridge = new THREE.Group(); const bz = -640;
+const bridgeMat = new THREE.MeshBasicMaterial({ color: 0x141838, fog: true });
+const deck = new THREE.Mesh(new THREE.BoxGeometry(2600, 3.2, 10), bridgeMat); deck.position.set(200, 11, bz); bridge.add(deck);
+const rail = new THREE.Mesh(new THREE.BoxGeometry(2600, .8, 10.4), bridgeMat); rail.position.set(200, 13.2, bz); bridge.add(rail);
+for (let x = -1080; x < 1500; x += 75) { const p = new THREE.Mesh(new THREE.BoxGeometry(3.4, 11, 3.4), bridgeMat); p.position.set(x, 4.5, bz); bridge.add(p); }
+const pylon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 3.6, 128, 4), bridgeMat); pylon.position.set(150, 64, bz); bridge.add(pylon);
+const cablePts = [];
+for (let i = 0; i < 9; i++) {
+  const ty = 122 - i * 4.2;
+  cablePts.push(150, ty, bz, 150 - 30 - i * 26, 12.6, bz, 150, ty, bz, 150 + 30 + i * 26, 12.6, bz);
+}
+const cGeo = new THREE.BufferGeometry(); cGeo.setAttribute('position', new THREE.Float32BufferAttribute(cablePts, 3));
+const cableMat = new THREE.LineBasicMaterial({ color: 0x1a1f45, fog: true, transparent: true, opacity: .85 });
+bridge.add(new THREE.LineSegments(cGeo, cableMat));
+scene.add(bridge);
+
+function dotTexture() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+const dLights = []; for (let x = -1080; x < 1500; x += 16) dLights.push(x, 14.6, bz + 5.4);
+const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.Float32BufferAttribute(dLights, 3));
+const dMat = new THREE.PointsMaterial({ size: 7, map: dotTexture(), transparent: true, depthWrite: false, opacity: 0, fog: true, blending: THREE.AdditiveBlending });
+dMat.color.setRGB(3.2, 2.1, 1.1);
+scene.add(new THREE.Points(dGeo, dMat));
+const avi = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, .35, .25), fog: false }));
+avi.position.set(150, 129, bz); scene.add(avi);
+
+// ---------------------------------------------------------------- post: bloom, ACES, grain + vignette
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .38, .5, 1.1);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grain = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAmt: { value: .045 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uAmt; varying vec2 vUv;
+    void main(){ vec4 c=texture2D(tDiffuse,vUv); float n=fract(sin(dot(vUv*vec2(1311.,977.)+fract(uTime)*91., vec2(12.9898,78.233)))*43758.5453);
+      c.rgb += (n-.5)*uAmt; float v = smoothstep(1.15,.35,length(vUv-.5)); c.rgb *= mix(.78,1.,v); gl_FragColor=c; }`,
+});
+composer.addPass(grain);
+
+// ---------------------------------------------------------------- state -> scene
+const C = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+function apply() {
+  const e = THREE.MathUtils.degToRad(S.el);
+  U.uSunDir.value.set(0, Math.sin(e), -Math.cos(e)).normalize();
+  U.uNight.value = S.night; U.uLights.value = S.lights;
+  const wu = water.material.uniforms;
+  wu.sunDirection.value.copy(U.uSunDir.value);
+  wu.sunColor.value.copy(C(0xffcf96, 0x000000, Math.min(1, S.night * 1.3)));
+  wu.waterColor.value.copy(C(0x2a2a62, 0x050820, S.night));
+  wu.uRefl.value = .95 - S.night * .4;
+  const L = (a, b) => new THREE.Color().setRGB(...a.map((v, i) => v + (b[i] - v) * S.night));
+  scene.fog.color.copy(L([.42, .31, .33], [.05, .055, .15]));
+  bMat.color.copy(L([.085, .07, .14], [.006, .007, .02]));
+  bridgeMat.color.copy(L([.025, .025, .06], [.002, .002, .008]));
+  dMat.opacity = Math.min(1, S.lights * 1.2);
+  // the Link Bridge's cable lights come on with the city
+  cableMat.color.copy(new THREE.Color().setRGB(.05, .05, .11).lerp(new THREE.Color().setRGB(1.5, 1.05, .7), S.lights * .8));
+  renderer.toneMappingExposure = S.exposure;
+}
+
+// ---------------------------------------------------------------- choreography
+let mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+const bL = document.getElementById('bLight'), bD = document.getElementById('bDark');
+function seg() { bL.classList.toggle('on', mode === 'light'); bD.classList.toggle('on', mode === 'dark'); }
+let tl;
+function toLight(fromStart) {
+  tl?.kill(); mode = 'light'; seg();
+  if (fromStart) Object.assign(S, { el: -3.5, night: 0, lights: 0, exposure: .5 });
+  if (reduce) { Object.assign(S, { el: 5.5, night: 0, lights: 0, exposure: .8 }); return apply(); }
+  tl = gsap.timeline({ onUpdate: apply })
+    .to(S, { lights: 0, duration: 1.4, ease: 'power1.in' }, 0)
+    .to(S, { night: 0, duration: 4.5, ease: 'power2.inOut' }, 0)
+    .to(S, { el: 5.5, duration: fromStart ? 8 : 6, ease: 'power2.out' }, fromStart ? 0 : .6)
+    .to(S, { exposure: .8, duration: 6, ease: 'power2.out' }, 0);
+}
+function toDark(fromStart) {
+  tl?.kill(); mode = 'dark'; seg();
+  if (fromStart) Object.assign(S, { el: -5.5, night: 1, lights: 0, exposure: 1.25 });
+  if (reduce) { Object.assign(S, { el: -5.5, night: 1, lights: 1, exposure: 1.25 }); return apply(); }
+  tl = gsap.timeline({ onUpdate: apply })
+    .to(S, { el: -5.5, duration: 5, ease: 'power1.inOut' }, 0)
+    .to(S, { night: 1, duration: 5, ease: 'power1.inOut' }, .3)
+    .to(S, { exposure: 1.25, duration: 5 }, 0)
+    .to(S, { lights: 1, duration: 4.5, ease: 'power1.inOut' }, fromStart ? .4 : 2.4);
+}
+bL.onclick = () => mode !== 'light' && toLight(false);
+bD.onclick = () => mode !== 'dark' && toDark(false);
+document.getElementById('replay').onclick = () => (mode === 'light' ? toLight(true) : toDark(true));
+mode === 'light' ? toLight(true) : toDark(true);
+apply();
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  if (!reduce) {
+    U.uTime.value = t;
+    water.material.uniforms.time.value += dt * .35;
+    // a person standing on the jetty: the faintest breathing of the camera
+    camera.position.y = 9 + Math.sin(t * .45) * .35;
+    camera.lookAt(look.x + Math.sin(t * .21) * 6, look.y, look.z);
+    avi.visible = (t % 1.6) < .9; antMesh.visible = ((t + .7) % 2.1) < 1.1;
+  }
+  grain.uniforms.uTime.value = t;
+  composer.render();
+  requestAnimationFrame(frame);
+}
+frame();
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

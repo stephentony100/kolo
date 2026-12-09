@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { usePublicClient, useReadContract, useReadContracts } from "wagmi";
 import { erc20Abi, parseAbiItem, type Address, type PublicClient } from "viem";
 import { basketMinOuts, koloVaultAbi, type MinOuts } from "@kolo/shared";
-import { AGENT_URL, CONTRACTS, DEPLOY_BLOCK } from "@/lib/chain";
+import { AGENT_URL, agentFetch, CONTRACTS } from "@/lib/chain";
+import { getLogsChunked } from "@/lib/logs";
 
 const V = { address: CONTRACTS.vault, abi: koloVaultAbi } as const;
 
@@ -116,11 +117,11 @@ export function useMyGoalIds(owner?: Address) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/goals?owner=${owner}`);
+          const r = await agentFetch(`/goals?owner=${owner}`);
           if (r.ok) return ((await r.json()).ids as string[]).map((x) => BigInt(x));
         } catch {}
       }
-      const logs = await client!.getLogs({ address: CONTRACTS.vault, event: goalCreated, args: { owner }, fromBlock: DEPLOY_BLOCK });
+      const logs = await getLogsChunked(client as PublicClient, { address: CONTRACTS.vault, event: goalCreated, args: { owner } });
       return logs.map((l) => l.args.id!).sort((a, b) => Number(b - a));
     },
   });

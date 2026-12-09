@@ -21,8 +21,8 @@ export function Reminders({ address }: { address?: Address }) {
 
   if (support === "needs-install")
     return (
-      <Panel className="mt-4">
-        <p className="font-bold">Get reminders before payments are due</p>
+      <Panel>
+        <p className="font-semibold">Get reminders before payments are due</p>
         <p className="mt-1 text-[15px] text-muted">
           On iPhone, tap Share, then Add to Home Screen. Open Kolo from there to turn reminders on.
         </p>
@@ -37,8 +37,8 @@ export function Reminders({ address }: { address?: Address }) {
     );
 
   return (
-    <Panel className="mt-4">
-      <p className="font-bold">Get reminders before payments are due</p>
+    <Panel>
+      <p className="font-semibold">Get reminders before payments are due</p>
       <p className="mt-1 text-[15px] text-muted">We&apos;ll also tell you when a payout lands. No marketing, ever.</p>
       <div className="mt-4">
         <Button

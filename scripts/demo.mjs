@@ -2,6 +2,7 @@
 // One command for the whole product on a local fork of Base mainnet (real tokenized stocks, real Aero pools):
 //   pnpm demo              fork -> deploy -> fund dev accounts -> build + start web -> start agent
 //   pnpm demo --no-build   reuse the last web build (faster; only if contract addresses didn't change)
+//   pnpm demo --dev        run the web app with hot reload (next dev); WEB_PORT=3100 picks another port
 // Then open http://localhost:3000 and follow TESTING.md. Ctrl+C stops everything.
 // Needs Foundry (anvil, forge) and pnpm. Uses BASE_RPC_URL for the fork if set.
 import { spawn, spawnSync } from "node:child_process";
@@ -16,7 +17,9 @@ const RPC = "http://127.0.0.1:8545";
 const OWNER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 const LOGS = path.join(ROOT, ".demo-logs");
 const WIN = process.platform === "win32";
-const NO_BUILD = process.argv.includes("--no-build");
+const DEV = process.argv.includes("--dev"); // run `next dev` (hot reload) instead of build + start
+const NO_BUILD = DEV || process.argv.includes("--no-build");
+const WEB_PORT = process.env.WEB_PORT ?? "3000";
 
 // Foundry installs to ~/.foundry/bin, which isn't always on PATH.
 const foundryBin = path.join(os.homedir(), ".foundry", "bin");
@@ -25,6 +28,7 @@ const env = {
   PATH: `${foundryBin}${path.delimiter}${process.env.PATH}`,
   NEXT_TELEMETRY_DISABLED: "1",
   TICK_SECONDS: process.env.TICK_SECONDS ?? "15", // agent checks often so time warps pay out quickly
+  WEB_ORIGIN: process.env.WEB_ORIGIN ?? `http://localhost:${WEB_PORT}`, // the agent's CORS allows the web app's port
 };
 
 const children = [];
@@ -98,7 +102,7 @@ process.on("SIGINT", () => stopAll());
 process.on("SIGTERM", () => stopAll());
 
 try {
-  for (const port of [3000, 8787]) {
+  for (const port of [WEB_PORT, 8787]) {
     if (await httpUp(`http://localhost:${port}/`)) throw new Error(`Port ${port} is already in use. Stop whatever is running there first.`);
   }
 
@@ -131,14 +135,14 @@ try {
 
   step("Starting the agent and the web app");
   background("agent", "node", ["src/main.ts", "--local"], path.join(ROOT, "agent"));
-  background("web", "pnpm", ["exec", "next", "start", "-p", "3000"], path.join(ROOT, "web"));
+  background("web", "pnpm", ["exec", "next", DEV ? "dev" : "start", "-p", WEB_PORT], path.join(ROOT, "web"));
   await waitFor("agent", () => httpUp("http://localhost:8787/health"), 60);
-  await waitFor("web app", () => httpUp("http://localhost:3000/"), 90);
+  await waitFor("web app", () => httpUp(`http://localhost:${WEB_PORT}/`), 120);
 
   console.log(`
 \x1b[1;32m✓ Kolo is running on a local fork of Base\x1b[0m
 
-  App      http://localhost:3000      (best at phone width: DevTools → device toolbar)
+  App      http://localhost:${WEB_PORT}      (best at phone width: DevTools → device toolbar)
   Agent    http://localhost:8787/health
   Logs     .demo-logs/
 

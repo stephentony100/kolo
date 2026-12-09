@@ -1,7 +1,7 @@
 "use client";
 
 import type { Address } from "viem";
-import { AGENT_URL } from "./chain";
+import { AGENT_URL, agentFetch } from "./chain";
 
 export type PushSupport = "unsupported" | "needs-install" | "denied" | "default" | "granted";
 
@@ -33,16 +33,21 @@ export async function enableReminders(address: Address): Promise<void> {
   if (permission !== "granted") throw new Error("Notifications are blocked. You can turn them on in your browser settings.");
   const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
   await navigator.serviceWorker.ready;
-  const { publicKey } = await fetch(`${AGENT_URL}/push/key`).then((r) => r.json());
-  if (!publicKey) throw new Error("Reminders aren't available right now.");
+  const unavailable = () => {
+    throw new Error("Reminders aren't available right now.");
+  };
+  const { publicKey } = await agentFetch("/push/key")
+    .then((r) => r.json())
+    .catch(unavailable);
+  if (!publicKey) unavailable();
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
-  const res = await fetch(`${AGENT_URL}/push/subscribe`, {
+  const res = await agentFetch("/push/subscribe", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ address, subscription: sub.toJSON() }),
-  });
+  }).catch(unavailable);
   if (!res.ok) throw new Error("Couldn't turn on reminders. Try again.");
   try {
     localStorage.setItem(`kolo.push.${address.toLowerCase()}`, "1");
