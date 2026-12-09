@@ -70,7 +70,7 @@ export function WhoPaid({ circle, detail, me }: { circle: CircleView; detail: De
               return (
                 <Fragment key={a}>
                   <tr className="[&:last-child>*]:border-b-0">
-                    <th scope="row" className="sticky left-0 z-[1] border-b border-line2 bg-card py-2.5 pr-2 pl-5 text-left font-normal">
+                    <th scope="row" className="sticky left-0 z-[1] border-b border-line2 bg-card py-2.5 pr-2 pl-5 text-left font-normal whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <Avatar index={i} />
                         <div className="min-w-0">
@@ -119,7 +119,10 @@ export function WhoPaid({ circle, detail, me }: { circle: CircleView; detail: De
                   {funding === a && (
                     <tr>
                       <td colSpan={rounds.length + 1} className="border-b border-line2 bg-bg2/50 px-5 py-3">
-                        <FundMember to={a} onDone={() => setFunding(null)} />
+                        {/* The row spans every round; keep the form inside the visible part of a scrolled table. */}
+                        <div className="sticky left-5 max-w-[calc(100vw-4.5rem)]">
+                          <FundMember to={a} onDone={() => setFunding(null)} />
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -163,7 +166,7 @@ function FundMember({ to, onDone }: { to: Address; onDone: () => void }) {
         value={amount}
         onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
         aria-label="Amount of USDC to send"
-        className="w-20 rounded-xl border border-line bg-card px-3 py-2"
+        className="w-20 rounded-xl border border-line bg-card px-3 py-2 text-[16px]"
       />
       <button
         type="button"
