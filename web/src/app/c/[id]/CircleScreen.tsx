@@ -14,7 +14,7 @@ import { WhoPaid } from "./parts/WhoPaid";
 import { Payouts } from "./parts/Payouts";
 import { DepositCard, PayCard } from "./parts/PayCard";
 import { CopyInviteButton, InviteCard } from "./parts/InviteCard";
-import { JoinView, LeaveButton, OpenNotices, Organize, Terms } from "./parts/OpenCircle";
+import { JoinView, LeaveButton, OpenNotices, OrganizerJoin, Organize, Terms } from "./parts/OpenCircle";
 
 export function CircleScreen({ idParam }: { idParam: string }) {
   const id = /^\d{1,12}$/.test(idParam) ? BigInt(idParam) : undefined;
@@ -47,7 +47,8 @@ export function CircleScreen({ idParam }: { idParam: string }) {
   const myState = me ? detail.members.get(me) : undefined;
   const isMember = Boolean(myState?.isMember);
 
-  if (circle.status === STATUS.OPEN && !isMember)
+  // The organizer always gets the circle page (to set the order, start or cancel), even when only organizing.
+  if (circle.status === STATUS.OPEN && !isMember && !same(circle.organizer, me))
     return (
       <AppShell back="/">
         <JoinView circle={circle} me={me} />
@@ -81,6 +82,7 @@ function CirclePage({ circle, detail, me, myState }: { circle: CircleView; detai
   const rail = (
     <>
       {open && <DepositCard circle={circle} myState={myState} />}
+      {open && isOrganizer && !isMember && me && <OrganizerJoin circle={circle} me={me} />}
       {open && !isOrganizer && (
         <Panel className="!py-3">
           <LeaveButton circle={circle} />
@@ -96,7 +98,13 @@ function CirclePage({ circle, detail, me, myState }: { circle: CircleView; detai
 
   return (
     <AppShell back="/" header={<CircleHeader circle={circle} me={me} />} next={next} rail={rail}>
-      {active && !isMember && <Notice>This circle has already started, so it isn&apos;t taking new members.</Notice>}
+      {active && !isMember && (
+        <Notice>
+          {isOrganizer
+            ? "You're organizing this circle, not saving in it, so there's nothing for you to pay."
+            : <>This circle has already started, so it isn&apos;t taking new members.</>}
+        </Notice>
+      )}
       {circle.status === STATUS.CLOSED && (
         <Panel>
           <p className="font-semibold">This circle has finished</p>

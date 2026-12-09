@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { encodeFunctionData, type Address } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
 import { SkyCard } from "@/components/SkyCard";
-import { ActionBar, Button, ButtonLink, ListPanel, Notice, Row, StockMark } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, ListPanel, Notice, Panel, Row, StockMark } from "@/components/ui";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
 import { approveExact } from "@/lib/calls";
@@ -48,6 +48,17 @@ export function Terms({ circle, title }: { circle: CircleView; title?: string })
 
 // ---------------------------------------------------------------- invite (not a member yet)
 
+/** Joining a circle: approve exactly the security deposit (if there is one), then join. */
+function joinCalls(circle: CircleView, deposit: bigint) {
+  const calls = [];
+  if (deposit > 0n) calls.push(approveExact(CONTRACTS.usdc, CONTRACTS.circles, deposit));
+  calls.push({
+    to: CONTRACTS.circles,
+    data: encodeFunctionData({ abi: koloCirclesAbi, functionName: "join", args: [circle.id] }),
+  });
+  return calls;
+}
+
 /**
  * The page a WhatsApp invite opens. Tablet and up: the sky with the circle's facts on the left, the Join card on the
  * right. Phone: the same content in one column with Join pinned above the fold (≤2 taps to join).
@@ -61,13 +72,7 @@ export function JoinView({ circle, me }: { circle: CircleView; me?: Address }) {
 
   async function join() {
     if (auth.status === "signed-out") await auth.createAccount();
-    const calls = [];
-    if (deposit > 0n) calls.push(approveExact(CONTRACTS.usdc, CONTRACTS.circles, deposit));
-    calls.push({
-      to: CONTRACTS.circles,
-      data: encodeFunctionData({ abi: koloCirclesAbi, functionName: "join", args: [circle.id] }),
-    });
-    await action.run(calls);
+    await action.run(joinCalls(circle, deposit));
   }
 
   return (
@@ -221,6 +226,45 @@ export function OpenNotices({ circle, me }: { circle: CircleView; me?: Address }
         </ButtonLink>
       )}
     </div>
+  );
+}
+
+/**
+ * For an organizer who isn't saving in their own circle (they turned off "I'm saving in this circle too"): says so,
+ * and lets them join as a member before the start, the same join an invite does.
+ */
+export function OrganizerJoin({ circle, me }: { circle: CircleView; me: Address }) {
+  const action = useKoloAction();
+  const { deposit } = useTerms(circle);
+  const { data: balance } = useUsdcBalance(me);
+  const full = circle.memberCount >= circle.maxMembers;
+  return (
+    <Panel>
+      <p className="font-semibold">You&apos;re only organizing</p>
+      <p className="mt-1 text-[14px] text-muted">
+        {full
+          ? "You don't pay in or receive a pot. The circle is full, so there's no room for you to join."
+          : "You don't pay in or receive a pot. To save in this circle too, join it before you start."}
+      </p>
+      {!full && (
+        <div className="mt-4 space-y-2">
+          {deposit > 0n && balance !== undefined && balance < deposit && (
+            <Notice tone="warn">
+              You need {usd(deposit)} USDC on Base for the deposit.{" "}
+              <a href="/deposit" className="font-semibold underline">Add USDC</a>
+            </Notice>
+          )}
+          {action.error && <Notice tone="error">{action.error}</Notice>}
+          <Button variant="secondary" onClick={() => action.run(joinCalls(circle, deposit))} busy={action.busy}>
+            {deposit > 0n ? `Join and pay ${usd(deposit)} deposit` : "Join circle"}
+          </Button>
+          <p className="text-center text-[12px] text-faint">
+            By joining you confirm you&apos;re not a US person. Payouts are tokenized stocks issued by Coinbase and can go
+            down as well as up.
+          </p>
+        </div>
+      )}
+    </Panel>
   );
 }
 
