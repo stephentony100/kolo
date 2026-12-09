@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PublicClient } from "viem";
-import { getLogsChunked, LOG_RANGE, logWindows } from "../src/lib/logs.ts";
+import { getLogsChunked, LOG_RANGE, logWindows, parseLogRange } from "../src/lib/logs.ts";
 
 const w = (fromBlock: bigint, toBlock: bigint) => ({ fromBlock, toBlock });
 
@@ -46,4 +46,11 @@ test("getLogsChunked keeps block order when windows finish out of order, with at
   assert.deepEqual(blocks, [...blocks].sort((a, b) => Number(a - b)));
   assert.equal(blocks[0], 0n);
   assert.equal(blocks.at(-1), 1_049n);
+});
+
+test("NEXT_PUBLIC_LOG_RANGE: positive integers are used, anything else falls back to 50,000", () => {
+  assert.equal(parseLogRange("10000"), 10_000n);
+  assert.equal(parseLogRange(" 2000 "), 2_000n);
+  for (const bad of [undefined, "", " ", "0", "-5", "1.5", "50k", "abc", "1e5", "0x10", "99999999999999999999"])
+    assert.equal(parseLogRange(bad), 50_000n, String(bad));
 });

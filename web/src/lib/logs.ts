@@ -5,7 +5,14 @@ import { DEPLOY_BLOCK } from "./chain";
  * Widest eth_getLogs block span the RPC accepts. Base makes ~432k blocks a day and public RPCs cap the range
  * (publicnode: 50,000; mainnet.base.org refuses eth_getLogs entirely), so log reads walk the chain in windows.
  */
-export const LOG_RANGE = BigInt(process.env.NEXT_PUBLIC_LOG_RANGE || "50000");
+export const LOG_RANGE = parseLogRange(process.env.NEXT_PUBLIC_LOG_RANGE);
+
+/** NEXT_PUBLIC_LOG_RANGE as a block count. Anything but a positive integer falls back to 50,000, never a throw at import. */
+export function parseLogRange(raw: string | undefined): bigint {
+  const v = raw?.trim();
+  return v && /^\d{1,15}$/.test(v) && BigInt(v) > 0n ? BigInt(v) : 50_000n;
+}
+
 const CONCURRENCY = 4;
 
 /** Inclusive [fromBlock, toBlock] windows of at most `range` blocks covering from..to, in block order. */
