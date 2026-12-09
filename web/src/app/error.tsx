@@ -16,7 +16,7 @@ function isStaleBuild(error: unknown) {
  * Last-resort screen. Money is onchain, so a crash here never affects balances; say so. It deliberately doesn't use
  * AppShell: the shell reads the wallet and the chain, and if that is what broke, the error screen must still render.
  */
-export default function ErrorScreen({ error, reset }: { error: unknown; reset: () => void }) {
+export default function ErrorScreen({ error, retry }: { error: unknown; retry: () => void }) {
   const stale = isStaleBuild(error);
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function ErrorScreen({ error, reset }: { error: unknown; reset: (
                   sessionStorage.removeItem(RELOADED_KEY);
                 } catch {}
                 if (stale) window.location.reload();
-                else reset();
+                else retry();
               }}
             >
               {stale ? "Reload" : "Try again"}
