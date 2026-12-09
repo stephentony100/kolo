@@ -28,7 +28,7 @@ const WINDOWS: [number, number][] = [
 
 function Skyline() {
   return (
-    <svg aria-hidden viewBox="0 0 800 46" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 -z-10 h-[46px] w-full">
+    <svg aria-hidden viewBox="0 0 800 46" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 -z-[1] h-[46px] w-full">
       <g fill="#1a1d44" opacity="0.8">
         {TOWERS.map(([x, y, w]) => (
           <rect key={x} x={x} y={y} width={w} height={46 - y} />

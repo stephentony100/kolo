@@ -262,6 +262,29 @@ export function usePayouts(id?: bigint) {
   });
 }
 
+const missedEvent = parseAbiItem(
+  "event ContributionMissed(uint256 indexed id, uint256 indexed round, address indexed member, bool coveredByDeposit)",
+);
+
+/** Rounds members didn't pay by the end of the grace period, and whether their deposit covered it. Read-only. */
+export function useMissedContributions(id?: bigint) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["missed", id?.toString(), CONTRACTS.circles],
+    enabled: Boolean(id !== undefined && client),
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const logs = await client!.getLogs({
+        address: CONTRACTS.circles,
+        event: missedEvent,
+        args: { id },
+        fromBlock: DEPLOY_BLOCK,
+      });
+      return logs.map((l) => ({ round: Number(l.args.round), member: l.args.member!, covered: l.args.coveredByDeposit! }));
+    },
+  });
+}
+
 /** Stock tokens in the user's own wallet (payouts land here). */
 export function useMyStocks(address?: Address) {
   const q = useReadContracts({

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { openRound, roundDeadline, unpaidRounds } from "../src/lib/circles.ts";
+import { openRound, paidCell, roundDeadline, unpaidRounds } from "../src/lib/circles.ts";
 
 const WEEK = 7 * 86400;
 const c = { firstDeadline: 1_000_000, period: WEEK, rounds: 4 };
@@ -20,4 +20,15 @@ test("unpaid rounds come from the paid bitmask", () => {
 
 test("deadlines step by the period", () => {
   assert.equal(roundDeadline(c, 2), 1_000_000 + 2 * WEEK);
+});
+
+test("who's paid: paid, covered by deposit, missed, not yet, not open", () => {
+  const base = { paidMask: 0b0001, open: 1, finalized: false, covered: false };
+  assert.equal(paidCell({ ...base, round: 0, finalized: true }), "paid");
+  assert.equal(paidCell({ ...base, round: 0, finalized: true, covered: true }), "covered");
+  assert.equal(paidCell({ ...base, round: 1, finalized: true }), "missed");
+  assert.equal(paidCell({ ...base, round: 1 }), "due");
+  assert.equal(paidCell({ ...base, round: 2 }), "future");
+  // a finished circle never shows an unpaid, unfinalized round as due
+  assert.equal(paidCell({ ...base, round: 1, open: -1 }), "future");
 });

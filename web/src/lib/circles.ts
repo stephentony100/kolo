@@ -17,3 +17,16 @@ export function unpaidRounds(paidMask: number, open: number): number[] {
 export function roundDeadline(c: Timing, r: number): number {
   return c.firstDeadline + r * c.period;
 }
+
+export type PaidCell = "paid" | "covered" | "missed" | "due" | "future";
+
+/**
+ * One member's box for round r in the "who's paid" grid. `covered` = their deposit paid it at the end of the grace
+ * period (a ContributionMissed event with coveredByDeposit). `open` is the latest payable round, or -1 once the circle
+ * is no longer running.
+ */
+export function paidCell(o: { paidMask: number; round: number; open: number; finalized: boolean; covered: boolean }): PaidCell {
+  if ((o.paidMask & (1 << o.round)) !== 0) return o.covered ? "covered" : "paid";
+  if (o.finalized) return "missed";
+  return o.round <= o.open ? "due" : "future";
+}
