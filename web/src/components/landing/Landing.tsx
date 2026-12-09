@@ -43,7 +43,7 @@ function StartButton({ onClick, pending, children }: { onClick: () => void; pend
       type="button"
       onClick={onClick}
       disabled={pending}
-      className="rounded-full bg-white px-7 py-4 text-[17px] font-bold text-night shadow-[0_10px_30px_-10px_rgb(21_26_69/0.6)] transition-transform active:scale-[0.98] disabled:opacity-70"
+      className="rounded-full bg-card px-7 py-4 text-[17px] font-bold text-night shadow-[0_10px_30px_-10px_rgb(21_26_69/0.6)] transition-transform active:scale-[0.98] disabled:opacity-70"
     >
       {pending ? "Opening Face ID…" : children}
     </button>
@@ -123,7 +123,7 @@ function PhonePreview() {
             <p className="text-[11px] text-muted">in the pot for you</p>
           </RotationRing>
         </div>
-        <div className="mt-2 rounded-2xl bg-white px-3 py-3 text-[13px]">
+        <div className="mt-2 rounded-2xl bg-card px-3 py-3 text-[13px]">
           <p className="font-bold">Round 2: $5.00</p>
           <p className="text-muted">Due Mon 7 Dec</p>
         </div>
@@ -203,7 +203,7 @@ function HonestPrice() {
     <section className="bg-haze-50 py-20 sm:py-28">
       <Container className="grid items-center gap-12 md:grid-cols-2">
         <div className="space-y-4 md:order-2">
-          <div className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgb(21_26_69/0.45)]">
+          <div className="rounded-3xl bg-card p-5 shadow-[0_20px_50px_-30px_rgb(21_26_69/0.45)]">
             <div className="flex items-start gap-3">
               <span className="mt-1 grid size-9 shrink-0 place-items-center rounded-xl bg-night">
                 <Wordmark light className="!text-[12px]" />

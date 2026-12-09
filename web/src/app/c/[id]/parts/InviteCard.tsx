@@ -42,7 +42,7 @@ export function InviteCard({ circle }: { circle: CircleView }) {
   const open = circle.status === STATUS.OPEN;
 
   useEffect(() => {
-    QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0f1330", light: "#ffffff" } })
+    QRCode.toString(url, { type: "svg", margin: 2, color: { dark: "#0f1330", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(""));
   }, [url]);
@@ -59,7 +59,7 @@ export function InviteCard({ circle }: { circle: CircleView }) {
         <div
           aria-label="QR code for the invite link"
           role="img"
-          className="size-[84px] shrink-0 rounded-lg bg-white p-1.5 [&>svg]:size-full"
+          className="size-[84px] shrink-0 overflow-hidden rounded-lg border border-line bg-card [&>svg]:block [&>svg]:size-full"
           dangerouslySetInnerHTML={{ __html: qr }}
         />
         <div className="min-w-0 flex-1">
