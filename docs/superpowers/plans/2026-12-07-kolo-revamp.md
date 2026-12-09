@@ -13,9 +13,10 @@
 ## Global Constraints
 
 - No changes to `contracts/`, `agent/`, `shared/` pricing, any contract call, `useKoloWrite`/`useKoloAction`, paymaster proxy, or `lib/attribution.ts`. `pnpm check:writes` must stay green.
+  - Exception (reviewed): the mainnet-reads fix changed `agent/` to serve the read endpoints `/payouts`, `/payouts/recent` and `/missed`, so the web app reads history from the agent's index and only falls back to chain logs.
 - Copy rules: never "returns", "interest", "earn", "profit"; say "tokenized stocks issued by Coinbase"; no testimonials, no implied endorsement; keep every disclaimer.
 - Invite join stays ≤2 taps on phone; phone inputs ≥16px.
-- Gold = money arriving only; green/red = paid/missed only.
+- Gold = money arriving and payment-due states (Up next, the pay card, the Due chip/dot), per the spec; green/red = paid/missed only.
 - Everything honours `prefers-reduced-motion`.
 - Logos are vendored (inline SVG paths / files in `web/public`), never hotlinked.
 - Breakpoints: phone `<768px` (`md:` off), tablet `md` 768–1279, desktop `xl` ≥1280.
