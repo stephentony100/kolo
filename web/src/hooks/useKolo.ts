@@ -262,6 +262,36 @@ export function usePayouts(id?: bigint) {
   });
 }
 
+/** The latest payouts across every circle, newest first, with block times. Read-only (public stats page). */
+export function useRecentPayouts(limit = 8) {
+  const client = usePublicClient();
+  return useQuery({
+    queryKey: ["recentPayouts", limit, CONTRACTS.circles],
+    enabled: Boolean(client),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const logs = await client!.getLogs({ address: CONTRACTS.circles, event: paidEvent, fromBlock: DEPLOY_BLOCK });
+      const recent = logs.slice(-limit).reverse();
+      const blocks = [...new Set(recent.map((l) => l.blockNumber))];
+      const times = new Map(
+        await Promise.all(
+          blocks.map(async (n) => [n, Number((await client!.getBlock({ blockNumber: n })).timestamp)] as const),
+        ),
+      );
+      return recent.map((l) => ({
+        id: l.args.id!,
+        round: Number(l.args.round),
+        recipient: l.args.recipient!,
+        usdcIn: l.args.usdcIn!,
+        outs: [...(l.args.outs ?? [])],
+        held: l.args.held!,
+        tx: l.transactionHash,
+        ts: times.get(l.blockNumber),
+      }));
+    },
+  });
+}
+
 const missedEvent = parseAbiItem(
   "event ContributionMissed(uint256 indexed id, uint256 indexed round, address indexed member, bool coveredByDeposit)",
 );
