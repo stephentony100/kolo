@@ -82,14 +82,14 @@ export function AppShell({
             )}
             {header && <div className="mb-6">{header}</div>}
             {rail || next ? (
+              // `next` mounts once at every width (it holds pay/join state). Desktop: content left, a sticky rail right
+              // with `next` on top. Phone and tablet: the aside is `display: contents` and `order` puts `next` above
+              // the content and the rail after it.
               <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-                <div className="flex min-w-0 flex-col gap-6 xl:order-1">
-                  {next && <div className="grid gap-4 md:grid-cols-2 xl:hidden">{next}</div>}
-                  {children}
-                </div>
-                <aside className="flex flex-col gap-4 xl:sticky xl:top-7 xl:order-2">
-                  {next && <div className="hidden flex-col gap-4 xl:flex">{next}</div>}
-                  {rail && <div className="grid gap-4 md:grid-cols-2 xl:flex xl:flex-col">{rail}</div>}
+                <div className="flex min-w-0 flex-col gap-6 max-xl:order-2">{children}</div>
+                <aside className="contents xl:sticky xl:top-7 xl:flex xl:flex-col xl:gap-4">
+                  {next && <div className="grid gap-4 md:grid-cols-2 max-xl:order-1 xl:flex xl:flex-col">{next}</div>}
+                  {rail && <div className="grid gap-4 md:grid-cols-2 max-xl:order-3 xl:flex xl:flex-col">{rail}</div>}
                 </aside>
               </div>
             ) : (
