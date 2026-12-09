@@ -38,7 +38,8 @@ export async function syncIndex(state: State, outbox: Outbox, now: number): Prom
   return processed;
 }
 
-function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean) {
+/** Applies one log to the index. Exported for tests. */
+export function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean) {
   const isCircles = log.address.toLowerCase() === config.circles.toLowerCase();
   const [ev] = parseEventLogs({ abi: isCircles ? koloCirclesAbi : koloVaultAbi, logs: [log] }) as unknown as {
     eventName: string;
@@ -111,6 +112,16 @@ function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean
       break;
     case "RoundPaid": {
       state.stats.roundsPaidOut++;
+      state.payouts.push({
+        circle: id,
+        round: Number(a.round),
+        recipient: String(a.recipient).toLowerCase(),
+        usdcIn: String(a.usdcIn),
+        outs: (a.outs as bigint[]).map(String),
+        held: Boolean(a.held),
+        tx: String(log.transactionHash),
+        ts,
+      });
       if (c) {
         c.payouts = [
           ...(c.payouts ?? []),
@@ -150,6 +161,12 @@ function apply(state: State, outbox: Outbox, log: Log, ts: number, live: boolean
       break;
     }
     case "ContributionMissed":
+      state.missed.push({
+        circle: id,
+        round: Number(a.round),
+        member: String(a.member).toLowerCase(),
+        coveredByDeposit: Boolean(a.coveredByDeposit),
+      });
       if (c && live)
         outbox.push(String(a.member), `missed:${id}:${a.round}`, {
           title: a.coveredByDeposit ? `Your deposit covered a missed payment` : `You missed a ${c.name} payment`,

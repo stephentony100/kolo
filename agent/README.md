@@ -29,6 +29,9 @@ node src/main.ts                         # mainnet, needs .env (see .env.example
 |---|---|---|
 | GET | `/health` | last indexed block and tick |
 | GET | `/circles?member=0x…` | circle ids for an address |
+| GET | `/payouts?circle=<id>` | a circle's payouts, in round order |
+| GET | `/payouts/recent?limit=<n>` | newest payouts across all circles (n ≤ 50), with block times |
+| GET | `/missed?circle=<id>` | a circle's missed contributions |
 | GET | `/stats` | traction counters (for `/stats` in the web app) |
 | GET | `/status?key=…` | why a payout/autosave is waiting |
 | GET | `/push/key` | VAPID public key |

@@ -8,6 +8,7 @@ import { log } from "./log.ts";
 
 const MAX_BODY = 8_192;
 const MAX_SUBS_PER_ADDRESS = 5;
+const MAX_RECENT = 50;
 
 /**
  * Small read API for the web app + push subscription endpoint. No framework, no auth: everything here is
@@ -56,6 +57,30 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
           .map((g) => g.id)
           .sort((a, b) => Number(b) - Number(a));
         return json(res, 200, { ids });
+      }
+      if (req.method === "GET" && url.pathname === "/payouts") {
+        const id = url.searchParams.get("circle") ?? "";
+        if (!/^\d+$/.test(id)) return json(res, 400, { error: "circle must be a circle id" });
+        const payouts = state.payouts
+          .filter((p) => p.circle === id)
+          .sort((a, b) => a.round - b.round) // stable: payouts of the same round keep chain order
+          .map(({ circle: _, ...p }) => p);
+        return json(res, 200, { payouts });
+      }
+      if (req.method === "GET" && url.pathname === "/payouts/recent") {
+        // Newest first across every circle, for the public stats page.
+        const limit = Math.min(Math.max(Math.floor(Number(url.searchParams.get("limit") ?? 8)) || 8, 1), MAX_RECENT);
+        const payouts = state.payouts
+          .slice(-limit)
+          .reverse()
+          .map(({ circle, ...p }) => ({ id: circle, ...p }));
+        return json(res, 200, { payouts });
+      }
+      if (req.method === "GET" && url.pathname === "/missed") {
+        const id = url.searchParams.get("circle") ?? "";
+        if (!/^\d+$/.test(id)) return json(res, 400, { error: "circle must be a circle id" });
+        const missed = state.missed.filter((m) => m.circle === id).map(({ circle: _, ...m }) => m);
+        return json(res, 200, { missed });
       }
       if (req.method === "GET" && url.pathname === "/recap") {
         const id = url.searchParams.get("circle") ?? "";
