@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the chosen theme (data-theme), not only the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
   Kolo design tokens. The identity is a dawn over the Lagos lagoon (sunrise in light mode, blue hour in dark).
   Gold is reserved for money arriving (a payout, your turn, what's up next); green and red only ever mean paid and
@@ -296,4 +299,106 @@
   z-index: -1;
   opacity: 0.08;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ Landing
+   Hero: the still of the 3D scene is the first paint (and the whole sky for reduced motion, Save-Data, low-end
+   devices and no WebGL). The browser only downloads the still for the active theme. */
+.k-hero-still {
+  background:
+    url("/sky/light.jpg") center / cover no-repeat,
+    linear-gradient(180deg, #1b2466, #3a4aa8 40%, #8f78bd 62%, #f4c39c 76%, #2a2558 77%, #0b0f2e);
+}
+[data-theme="dark"] .k-hero-still {
+  background:
+    url("/sky/dark.jpg") center / cover no-repeat,
+    linear-gradient(180deg, #03051a, #0b1240 50%, #3a2f6a 74%, #0b0f2e 77%, #03051a);
+}
+/* Portrait phones only ever show the centre 9:16 of the 16:9 still (cover, centred), so they get exactly that crop. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .k-hero-still {
+    background-image: url("/sky/light-portrait.jpg"), linear-gradient(180deg, #1b2466, #3a4aa8 40%, #8f78bd 62%, #f4c39c 76%, #2a2558 77%, #0b0f2e);
+  }
+  [data-theme="dark"] .k-hero-still {
+    background-image: url("/sky/dark-portrait.jpg"), linear-gradient(180deg, #03051a, #0b1240 50%, #3a2f6a 74%, #0b0f2e 77%, #03051a);
+  }
+}
+/* Legibility over the sky: a top-down veil on phones (the copy spans the width and runs over the bright water),
+   a radial pool behind the copy column from tablet up. */
+.k-hero-scrim {
+  background: linear-gradient(180deg, rgb(10 12 40 / 0.42) 0%, rgb(10 12 40 / 0.34) 45%, rgb(10 12 40 / 0.22) 72%, rgb(10 12 40 / 0) 92%);
+}
+@media (min-width: 768px) {
+  .k-hero-scrim {
+    background: radial-gradient(ellipse 64% 72% at 20% 50%, rgb(10 12 40 / 0.46), transparent 72%);
+  }
+}
+.k-hero-fade {
+  background: linear-gradient(180deg, transparent, var(--k-bg));
+  transition: background 0.5s ease;
+}
+
+/* Sections fade and rise 24px into place once. Reduced motion: no hiding at all. */
+@media (prefers-reduced-motion: no-preference) {
+  .k-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .k-reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The closing "Your turn in the sun" band: sunrise in light; in dark the sun sets and the stars come out. */
+.k-final > .k-final-day,
+.k-final > .k-final-night {
+  transition: opacity 2.6s ease;
+}
+.k-final > .k-final-day {
+  background:
+    radial-gradient(70% 60% at 50% 100%, rgb(255 200 140 / 0.85), transparent 65%),
+    linear-gradient(180deg, #1b2466, #3a4aa8 40%, #9a82c0 72%, #f4c39c);
+}
+.k-final > .k-final-night {
+  opacity: 0;
+  background:
+    radial-gradient(70% 40% at 50% 100%, rgb(238 120 70 / 0.55), transparent 70%),
+    linear-gradient(180deg, #02041a, #0b1240 50%, #2a2a6e 82%, #4a3a78);
+}
+[data-theme="dark"] .k-final > .k-final-night {
+  opacity: 1;
+}
+.k-final > .k-final-sun {
+  left: 50%;
+  bottom: -40px;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe3a8 45%, #f6b45a 75%, rgb(246 180 90 / 0) 76%);
+  box-shadow: 0 0 120px 50px rgb(255 205 140 / 0.45);
+  transition:
+    transform 2.6s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 2.6s ease;
+}
+[data-theme="dark"] .k-final > .k-final-sun {
+  transform: translateY(160px);
+  opacity: 0;
+}
+.k-final > .k-final-stars {
+  opacity: 0;
+  transition: opacity 3s ease 1s;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 40%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 44% 12%, #fff, transparent), radial-gradient(1px 1px at 58% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 76% 16%, #fff, transparent), radial-gradient(1.3px 1.3px at 88% 36%, #fff, transparent),
+    radial-gradient(1px 1px at 94% 10%, #fff, transparent), radial-gradient(1px 1px at 6% 50%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 8%, #fff, transparent);
+}
+[data-theme="dark"] .k-final > .k-final-stars {
+  opacity: 0.85;
 }
