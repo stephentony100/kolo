@@ -166,7 +166,7 @@ function Home() {
       </SkyCard>
 
       {claims.length > 0 && (
-        <Notice tone="ok">
+        <Notice tone="arrived">
           A circle payout is waiting for you to collect.{" "}
           <Link href="/account" className="font-semibold underline">
             Collect it

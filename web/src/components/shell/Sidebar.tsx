@@ -138,7 +138,7 @@ function CircleItem({ id, active }: { id: bigint; active: boolean }) {
         active ? "border-line bg-card text-ink shadow-[var(--k-shadow)]" : "border-transparent text-muted hover:bg-line2 hover:text-ink"
       }`}
     >
-      <span aria-hidden className={`size-[7px] shrink-0 rounded-full ${dueSoon ? "bg-gold" : live ? "bg-paid" : "bg-faint"}`} />
+      <span aria-hidden className={`size-[7px] shrink-0 rounded-full ${dueSoon ? "bg-gold" : live ? "bg-accent" : "bg-faint"}`} />
       <span className="min-w-0 flex-1 truncate">{circle.name}</span>
       <span className={`text-[12px] tabular ${dueSoon ? "text-gold-ink" : "text-faint"}`}>{dueSoon ? "Due" : meta}</span>
     </Link>
