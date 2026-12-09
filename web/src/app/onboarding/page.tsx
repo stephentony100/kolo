@@ -35,9 +35,9 @@ function Onboarding() {
     <AppShell>
       {/* Phone: a short sky with the step title, then the step. Tablet and up: sky left, step right. */}
       <div className="mt-2 grid gap-5 md:mt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-stretch md:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <SkyCard className="flex min-h-[200px] flex-col justify-between md:min-h-[540px]">
-          <div className="px-6 pt-5">
-            <Wordmark light className="hidden md:inline-flex" />
+        <SkyCard className="flex min-h-[200px] flex-col justify-end md:min-h-[540px] md:justify-between">
+          <div className="hidden px-6 pt-5 md:block">
+            <Wordmark light />
           </div>
           <div className="px-6 pb-14 md:pb-20">
             <p className="text-[13px] font-medium text-white/80">Step {step + 1} of 2</p>

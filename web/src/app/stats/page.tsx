@@ -93,10 +93,10 @@ export default function StatsPage() {
 
 function Tile({ label, value, sub, big }: { label: string; value?: ReactNode; sub?: ReactNode; big?: boolean }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-5 shadow-[var(--k-shadow)]">
+    <div className="rounded-2xl border border-line bg-card p-4 shadow-[var(--k-shadow)] sm:p-5">
       <p className="text-[13px] text-muted">{label}</p>
       {value !== undefined ? (
-        <p className={`mt-1.5 font-semibold tabular ${big ? "text-[34px] leading-none tracking-[-0.05em]" : "text-[26px] leading-none tracking-[-0.04em]"}`}>
+        <p className={`mt-1.5 font-semibold tabular ${big ? "text-[30px] leading-none tracking-[-0.05em] sm:text-[34px]" : "text-[26px] leading-none tracking-[-0.04em]"}`}>
           {value}
         </p>
       ) : (
@@ -135,10 +135,12 @@ function RecentPayouts() {
       </Panel>
     );
 
-  const rows = data.map((p) => {
+  const rows = data.map((p, i) => {
     const c = circleOf(p.id);
     const bought = c.tickers.map((t, j) => ({ t, amount: (Number(p.outs[j] ?? 0n) / 1e8).toFixed(4) }));
-    return { ...p, circle: c.name, bought };
+    // Newest first: an older payout for the same round further down means this one paid the rest of the pot.
+    const rest = data.slice(i + 1).some((q) => q.id === p.id && q.round === p.round);
+    return { ...p, circle: c.name, bought, roundLabel: `Round ${p.round + 1}${rest ? ", rest of the pot" : ""}` };
   });
 
   return (
@@ -167,7 +169,7 @@ function RecentPayouts() {
                 <Link href={`/c/${p.id}`} className="font-semibold hover:underline">
                   {p.circle}
                 </Link>
-                <p className="text-[12px] text-faint">Round {p.round + 1}</p>
+                <p className="text-[12px] text-faint">{p.roundLabel}</p>
               </td>
               <td className="px-3 py-3 font-mono text-[12px] text-muted">{shortAddress(p.recipient)}</td>
               <td className="px-3 py-3 text-right font-semibold tabular">{usd(p.usdcIn)}</td>
@@ -199,7 +201,7 @@ function RecentPayouts() {
               <span className="shrink-0 font-semibold tabular">{usd(p.usdcIn)}</span>
             </div>
             <p className="mt-0.5 text-[13px] text-muted">
-              Round {p.round + 1} · <span className="font-mono text-[12px]">{shortAddress(p.recipient)}</span>
+              {p.roundLabel} · <span className="font-mono text-[12px]">{shortAddress(p.recipient)}</span>
               {p.ts ? ` · ${day(p.ts)}` : ""}
             </p>
             <div className="mt-1.5 flex items-center justify-between gap-3">

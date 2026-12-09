@@ -43,7 +43,6 @@ export default function StockPage({ params }: { params: Promise<{ ticker: string
   return (
     <AppShell
       back="/"
-      next={holding}
       header={
         <div className="flex items-center gap-4">
           <StockMark ticker={q.ticker} size={56} />
@@ -53,15 +52,18 @@ export default function StockPage({ params }: { params: Promise<{ ticker: string
         </div>
       }
       rail={
-        <Panel className="space-y-3 text-[14px]">
-          <p className="text-muted">
-            Tokens don&apos;t carry voting rights. Stocks can go down as well as up. Only available outside the United
-            States.
-          </p>
-          <a href={basescanAddress(q.token)} target="_blank" rel="noreferrer" className="block font-semibold text-accent">
-            Token contract on Basescan ↗
-          </a>
-        </Panel>
+        <>
+          {holding}
+          <Panel className="space-y-3 text-[14px]">
+            <p className="text-muted">
+              Tokens don&apos;t carry voting rights. Stocks can go down as well as up. Only available outside the United
+              States.
+            </p>
+            <a href={basescanAddress(q.token)} target="_blank" rel="noreferrer" className="block font-semibold text-accent">
+              Token contract on Basescan ↗
+            </a>
+          </Panel>
+        </>
       }
     >
       <Panel>
