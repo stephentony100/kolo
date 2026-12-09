@@ -7,6 +7,7 @@ import { SkyCard } from "@/components/SkyCard";
 import { Wordmark } from "@/components/Wordmark";
 import { Button, Panel } from "@/components/ui";
 import { ONBOARDED_KEY } from "@/hooks/useKolo";
+import { safeNextPath } from "@/lib/redirect";
 
 export default function OnboardingPage() {
   return (
@@ -28,7 +29,7 @@ function Onboarding() {
     try {
       localStorage.setItem(ONBOARDED_KEY, "1");
     } catch {}
-    router.push(next.startsWith("/") ? next : "/");
+    router.push(safeNextPath(next));
   }
 
   return (
