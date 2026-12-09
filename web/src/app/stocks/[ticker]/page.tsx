@@ -1,8 +1,8 @@
 "use client";
 
 import { use } from "react";
-import { AppShell } from "@/components/AppShell";
-import { Panel, Row, StockMark } from "@/components/ui";
+import { AppShell, PageHeader } from "@/components/AppShell";
+import { Eyebrow, Panel, Row, StockMark } from "@/components/ui";
 import { PriceStatus } from "@/components/PriceStatus";
 import { useChainNow, useMyStocks, useStocks } from "@/hooks/useKolo";
 import { useKoloAuth } from "@/lib/auth";
@@ -20,58 +20,78 @@ export default function StockPage({ params }: { params: Promise<{ ticker: string
   if (!q)
     return (
       <AppShell back="/">
-        <p className="mt-10 text-center text-muted">Kolo doesn&apos;t support this stock.</p>
+        <Panel className="mt-10 text-center md:mx-auto md:max-w-md">
+          <p className="font-semibold">Kolo doesn&apos;t support this stock.</p>
+        </Panel>
       </AppShell>
     );
 
   const raw = mine.find((m) => m.token === q.token)?.raw ?? 0n;
   const mult = q.multiplier ? Number(q.multiplier) / 1e18 : undefined;
 
-  return (
-    <AppShell back="/">
-      <div className="mt-2 flex items-center gap-4">
-        <StockMark ticker={q.ticker} size={56} />
-        <div>
-          <h1 className="text-[28px] font-extrabold">{q.name}</h1>
-          <p className="text-muted">{q.ticker}, tokenized by Coinbase</p>
+  const holding =
+    raw > 0n && q.price ? (
+      <Panel>
+        <Eyebrow>In your account</Eyebrow>
+        <div className="mt-2 divide-y divide-line2">
+          <Row label="You own" value={`${shares(raw, q.multiplier)} shares`} />
+          <Row label="Worth about" value={usd(valueUsdc(raw, q.price))} />
         </div>
-      </div>
+      </Panel>
+    ) : undefined;
 
-      <Panel className="mt-6">
-        <p className="text-muted">Price per token</p>
-        <p className="font-display text-[44px] font-extrabold leading-none tabular">{price8(q.price)}</p>
-        <div className="mt-3">
+  return (
+    <AppShell
+      back="/"
+      next={holding}
+      header={
+        <div className="flex items-center gap-4">
+          <StockMark ticker={q.ticker} size={56} />
+          <PageHeader title={q.name}>
+            <p className="mt-1 text-muted">{q.ticker}, tokenized by Coinbase</p>
+          </PageHeader>
+        </div>
+      }
+      rail={
+        <Panel className="space-y-3 text-[14px]">
+          <p className="text-muted">
+            Tokens don&apos;t carry voting rights. Stocks can go down as well as up. Only available outside the United
+            States.
+          </p>
+          <a href={basescanAddress(q.token)} target="_blank" rel="noreferrer" className="block font-semibold text-accent">
+            Token contract on Basescan ↗
+          </a>
+        </Panel>
+      }
+    >
+      <Panel>
+        <Eyebrow>Price per token</Eyebrow>
+        <p className="mt-2 text-[44px] leading-none font-semibold tracking-[-0.055em] tabular sm:text-[52px]">{price8(q.price)}</p>
+        <div className="mt-4">
           <PriceStatus quote={q} now={now} />
         </div>
       </Panel>
 
-      {raw > 0n && q.price && (
-        <Panel className="mt-4 divide-y divide-line">
-          <Row label="You own" value={`${shares(raw, q.multiplier)} shares`} />
-          <Row label="Worth about" value={usd(valueUsdc(raw, q.price))} />
-        </Panel>
-      )}
-
-      <Panel className="mt-4 space-y-3 text-[15px]">
-        <p>
-          <b>How the price works.</b> This is Coinbase&apos;s reference price from Chainlink. It updates through the US
-          trading week. On weekends and holidays it holds the last price, and Kolo waits for a fresh one before buying.
-        </p>
-        {mult !== undefined && (
-          <p>
-            <b>Dividends and splits.</b> Each token is currently worth {mult.toLocaleString("en-US", { maximumFractionDigits: 6 })}{" "}
-            {mult === 1 ? "share" : "shares"}. Coinbase raises this number when dividends are reinvested, so your share
-            count grows without you doing anything.
+      <div className={`grid gap-4 ${mult !== undefined ? "md:grid-cols-2" : ""}`}>
+        <Panel className="text-[15px]">
+          <h2 className="font-semibold">How the price works</h2>
+          <p className="mt-1.5 text-muted">
+            This is Coinbase&apos;s reference price from Chainlink. It updates through the US trading week. On weekends and
+            holidays it holds the last price, and Kolo waits for a fresh one before buying.
           </p>
+        </Panel>
+        {mult !== undefined && (
+          <Panel className="text-[15px]">
+            <h2 className="font-semibold">Dividends and splits</h2>
+            <p className="mt-1.5 text-muted">
+              Each token is currently worth{" "}
+              <span className="font-semibold text-ink tabular">{mult.toLocaleString("en-US", { maximumFractionDigits: 6 })}</span>{" "}
+              {mult === 1 ? "share" : "shares"}. Coinbase raises this number when dividends are reinvested, so your share
+              count grows without you doing anything.
+            </p>
+          </Panel>
         )}
-        <p className="text-muted">
-          Tokens don&apos;t carry voting rights. Stocks can go down as well as up. Only available outside the United
-          States.
-        </p>
-        <a href={basescanAddress(q.token)} target="_blank" rel="noreferrer" className="block font-bold text-adire-600">
-          Token contract on Basescan
-        </a>
-      </Panel>
+      </div>
     </AppShell>
   );
 }

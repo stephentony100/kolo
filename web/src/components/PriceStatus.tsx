@@ -16,13 +16,22 @@ export function priceState(q: StockQuote, now: number): { tone: "live" | "waitin
   return { tone: "live", label: `Last price ${relative(q.updatedAt, now)}. Still within limits.` };
 }
 
+/**
+ * The dot is never green or gold (those mean paid and money arriving): a solid indigo dot when buys can happen, a
+ * hollow ring when they wait. The label carries the detail.
+ */
 export function PriceStatus({ quote, now }: { quote: StockQuote; now: number }) {
   const s = priceState(quote, now);
-  const dot = s.tone === "live" ? "bg-paid" : s.tone === "waiting" ? "bg-gold" : s.tone === "loading" ? "bg-line" : "bg-missed";
+  const dot =
+    s.tone === "live"
+      ? "bg-accent shadow-[0_0_0_3px_var(--k-accent-soft)]"
+      : s.tone === "loading"
+        ? "bg-line animate-pulse"
+        : "border-[1.5px] border-muted";
   return (
-    <span className="inline-flex items-center gap-2 text-[14px] text-muted">
-      <span className={`size-2 rounded-full ${dot}`} aria-hidden />
-      {s.label}
+    <span className="inline-flex items-start gap-2 text-[14px] leading-5 text-muted">
+      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${dot}`} aria-hidden />
+      <span>{s.label}</span>
     </span>
   );
 }
