@@ -350,7 +350,7 @@ export default function NewGoalPage() {
         {/* Phone and tablet: the preview follows the form and the button floats above the tab bar. Desktop: both sit in a sticky column. */}
         <aside className="contents xl:sticky xl:top-8 xl:flex xl:flex-col xl:gap-4">
           <div className="mt-2 xl:mt-0">{preview(true)}</div>
-          <div className="sticky bottom-24 space-y-2 xl:static">
+          <div className="sticky bottom-24 space-y-2 rounded-xl bg-bg xl:static xl:bg-transparent">
             {firstRaw > perCap && <Notice tone="error">During the beta a goal holds up to {usd(perCap, { cents: false })}.</Notice>}
             <Button disabled={!valid} onClick={() => setReview(true)}>
               Review goal

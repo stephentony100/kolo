@@ -66,7 +66,7 @@ export default function StatsPage() {
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               <Tile label="People saving" value={v((s) => s.wallets.toLocaleString())} />
-              <Tile label="Circles started" value={v((s) => s.circlesCreated.toLocaleString())} />
+              <Tile label="Circles created" value={v((s) => s.circlesCreated.toLocaleString())} />
               <Tile label="Circles running" value={v((s) => s.activeCircles.toLocaleString())} />
               <Tile label="Members joined" value={v((s) => s.membersJoined.toLocaleString())} />
             </div>

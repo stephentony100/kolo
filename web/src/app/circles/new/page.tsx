@@ -292,7 +292,7 @@ export default function NewCirclePage() {
             stick across the whole form). Desktop: preview and button share a sticky column. */}
         <aside className="contents xl:sticky xl:top-8 xl:flex xl:flex-col xl:gap-4">
           <div className="mt-2 xl:mt-0">{preview}</div>
-          <div className="sticky bottom-24 space-y-2 xl:static">
+          <div className="sticky bottom-24 space-y-2 rounded-xl bg-bg xl:static xl:bg-transparent">
             {!fits && <Notice tone="error">During the beta, circles are limited to $50 in total. Lower the amount.</Notice>}
             <Button disabled={!valid} onClick={() => setReview(true)}>
               Review circle

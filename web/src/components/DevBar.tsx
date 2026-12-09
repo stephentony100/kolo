@@ -39,7 +39,7 @@ export function DevBar() {
         <select
           value={idx}
           onChange={(e) => switchTo(Number(e.target.value))}
-          className="rounded bg-white/10 px-1 py-0.5 text-xs"
+          className="rounded bg-white/10 px-1 py-0.5 text-xs text-white"
           style={{ fontSize: 12 }}
         >
           {LOCAL_ACCOUNT_LIST.map((a, i) => (

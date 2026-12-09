@@ -32,7 +32,7 @@ export function Payouts({ circle, me }: { circle: CircleView; me?: Address }) {
                 {circle.basket
                   .map((b, j) => `${(Number(p.outs[j] ?? 0n) / 1e8).toFixed(4)} ${quotes[b.stockIdx]?.ticker}`)
                   .join(" + ")}
-                {p.held ? ". Held until they catch up." : ""}
+                {p.held ? `. Held until ${who === "You" ? "you catch" : "they catch"} up.` : ""}
               </p>
             </div>
             <span className="col-start-2 text-[12px] text-faint md:col-start-auto">Fair price ✓</span>
