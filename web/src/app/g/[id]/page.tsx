@@ -112,7 +112,7 @@ export default function GoalPage({ params }: { params: Promise<{ id: string }> }
     <AppShell back="/" header={header}>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
         <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
-          {created && <Notice tone="ok">Your goal is set up.</Notice>}
+          {created && <Notice>Your goal is set up.</Notice>}
 
           <Panel className="max-xl:order-1 md:p-6">
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -265,7 +265,7 @@ function AddMoney({ goal }: { goal: GoalView }) {
             You have {usd(balance)} USDC. <a href="/deposit" className="font-semibold underline">Add USDC</a>
           </Notice>
         )}
-        {action.state === "done" && <Notice tone="ok">Added. Your shares are in the goal.</Notice>}
+        {action.state === "done" && <Notice>Added. Your shares are in the goal.</Notice>}
         {action.error && <Notice tone="error">{action.error}</Notice>}
         <Button onClick={add} busy={action.busy || quote.isFetching && !quote.data} disabled={!quote.data?.ok || overCap || short}>
           Buy {usd(amt)} of stock

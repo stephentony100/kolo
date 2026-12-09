@@ -211,9 +211,9 @@ export function OpenNotices({ circle, me }: { circle: CircleView; me?: Address }
   if (!created && isOrganizer && isOnboarded()) return null;
   return (
     <div className="flex flex-col gap-3">
-      {created && <Notice tone="ok">Your circle is ready. Invite people with the link below.</Notice>}
+      {created && <Notice>Your circle is ready. Invite people with the link below.</Notice>}
       {!created && !isOrganizer && (
-        <Notice tone="ok">You&apos;re in. The organizer starts the circle once everyone has joined.</Notice>
+        <Notice>You&apos;re in. The organizer starts the circle once everyone has joined.</Notice>
       )}
       {!isOnboarded() && (
         <ButtonLink href={`/onboarding?next=/c/${circle.id}`} variant="secondary">
