@@ -28,6 +28,7 @@ const env = {
   PATH: `${foundryBin}${path.delimiter}${process.env.PATH}`,
   NEXT_TELEMETRY_DISABLED: "1",
   TICK_SECONDS: process.env.TICK_SECONDS ?? "15", // agent checks often so time warps pay out quickly
+  WEB_ORIGIN: process.env.WEB_ORIGIN ?? `http://localhost:${WEB_PORT}`, // the agent's CORS allows the web app's port
 };
 
 const children = [];
