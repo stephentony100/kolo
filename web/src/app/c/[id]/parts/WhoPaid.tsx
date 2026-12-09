@@ -78,7 +78,7 @@ export function WhoPaid({ circle, detail, me }: { circle: CircleView; detail: De
                           {m && m.missed > 0 && (
                             <p className="text-[12px] font-medium text-missed">{m.missed} missed</p>
                           )}
-                          {isOrganizer && !isMe && funding !== a && (
+                          {isOrganizer && circle.status === STATUS.ACTIVE && !isMe && funding !== a && (
                             <button type="button" onClick={() => setFunding(a)} className="text-[12px] font-semibold text-accent">
                               Send them USDC
                             </button>
@@ -103,7 +103,7 @@ export function WhoPaid({ circle, detail, me }: { circle: CircleView; detail: De
                             <span className="text-faint" aria-label="Not open yet">–</span>
                           ) : (
                             <span
-                              className={`inline-flex h-7 min-w-8 items-center justify-center gap-1 rounded-[7px] px-1.5 text-[12px] font-medium md:min-w-[92px] ${c.className}`}
+                              className={`relative inline-flex h-7 min-w-8 items-center justify-center gap-1 rounded-[7px] px-1.5 text-[12px] font-medium md:min-w-[92px] ${c.className}`}
                             >
                               <span aria-hidden className="md:hidden">{c.short}</span>
                               <span className="sr-only md:not-sr-only">
