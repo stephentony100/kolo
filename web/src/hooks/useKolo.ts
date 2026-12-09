@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useBlock, usePublicClient, useReadContract, useReadContracts } from "wagmi";
 import { erc20Abi, getAddress, parseAbi, parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 import { koloCirclesAbi, stockByToken, STOCKS, type Stock } from "@kolo/shared";
-import { AGENT_URL, CONTRACTS } from "@/lib/chain";
+import { AGENT_URL, agentFetch, CONTRACTS } from "@/lib/chain";
 import { getLogsChunked } from "@/lib/logs";
 
 const multiplierAbi = parseAbi(["function uiMultiplier() view returns (uint256)"]);
@@ -222,7 +222,7 @@ export function useMyCircleIds(address?: Address) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/circles?member=${address}`);
+          const r = await agentFetch(`/circles?member=${address}`);
           if (r.ok) return ((await r.json()).ids as string[]).map((x) => BigInt(x));
         } catch {}
       }
@@ -260,7 +260,7 @@ export function usePayouts(id?: bigint) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/payouts?circle=${id}`);
+          const r = await agentFetch(`/payouts?circle=${id}`);
           if (r.ok) return ((await r.json()).payouts as AgentPayout[]).map(fromAgent);
         } catch {}
       }
@@ -291,7 +291,7 @@ export function useRecentPayouts(limit = 8) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/payouts/recent?limit=${limit}`);
+          const r = await agentFetch(`/payouts/recent?limit=${limit}`);
           if (r.ok)
             return ((await r.json()).payouts as AgentPayout[]).map((p) => ({
               id: BigInt(p.id!),
@@ -336,7 +336,7 @@ export function useMissedContributions(id?: bigint) {
     queryFn: async () => {
       if (AGENT_URL) {
         try {
-          const r = await fetch(`${AGENT_URL}/missed?circle=${id}`);
+          const r = await agentFetch(`/missed?circle=${id}`);
           if (r.ok)
             return ((await r.json()).missed as { round: number; member: string; coveredByDeposit: boolean }[]).map((m) => ({
               round: m.round,
@@ -384,7 +384,7 @@ export function useWaitingReason(key?: string) {
     enabled: Boolean(key && AGENT_URL),
     refetchInterval: 30_000,
     queryFn: async () => {
-      const r = await fetch(`${AGENT_URL}/status?key=${encodeURIComponent(key!)}`);
+      const r = await agentFetch(`/status?key=${encodeURIComponent(key!)}`);
       return ((await r.json()).waiting as { reason: string; since: number } | null) ?? null;
     },
   });
@@ -409,7 +409,7 @@ export function useRecap(id?: bigint) {
     enabled: Boolean(id !== undefined && AGENT_URL),
     refetchInterval: 60_000,
     queryFn: async () => {
-      const r = await fetch(`${AGENT_URL}/recap?circle=${id}`);
+      const r = await agentFetch(`/recap?circle=${id}`);
       return ((await r.json()).recap as { text: string; ai: boolean; at: number } | null) ?? null;
     },
   });

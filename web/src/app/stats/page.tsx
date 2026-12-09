@@ -7,7 +7,7 @@ import { useReadContracts } from "wagmi";
 import { koloCirclesAbi } from "@kolo/shared";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Notice, Panel, StockMark } from "@/components/ui";
-import { AGENT_URL, basescanAddress, basescanTx, CONTRACTS, IS_LOCAL } from "@/lib/chain";
+import { AGENT_URL, agentFetch, basescanAddress, basescanTx, CONTRACTS, IS_LOCAL } from "@/lib/chain";
 import { day, shortAddress, usd } from "@/lib/format";
 import { useRecentPayouts, useStocks } from "@/hooks/useKolo";
 
@@ -32,7 +32,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(
 export default function StatsPage() {
   const { data, isError } = useQuery({
     queryKey: ["stats"],
-    queryFn: () => fetch(`${AGENT_URL}/stats`).then((r) => r.json() as Promise<Stats>),
+    queryFn: () => agentFetch("/stats").then((r) => r.json() as Promise<Stats>),
     refetchInterval: 30_000,
     enabled: Boolean(AGENT_URL),
   });
