@@ -14,7 +14,9 @@ const d = JSON.parse(fs.readFileSync(file, "utf8"));
 
 console.log(`# ---- Web app (Vercel → Project → Settings → Environment Variables) ----
 NEXT_PUBLIC_CHAIN=mainnet
-NEXT_PUBLIC_RPC_URL=https://mainnet.base.org
+# A paid RPC with a domain allowlist holds up better under load; if you switch, set NEXT_PUBLIC_LOG_RANGE to its eth_getLogs block limit.
+NEXT_PUBLIC_RPC_URL=https://base-rpc.publicnode.com
+NEXT_PUBLIC_LOG_RANGE=50000
 NEXT_PUBLIC_CIRCLES_ADDRESS=${d.circles}
 NEXT_PUBLIC_VAULT_ADDRESS=${d.vault}
 NEXT_PUBLIC_DEPLOY_BLOCK=${d.fromBlock}

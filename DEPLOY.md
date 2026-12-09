@@ -61,6 +61,10 @@ when the agent is stuck or failing, which also makes Railway restart it.
 **6. Web app** (Vercel: Import repo → Root Directory `web` → Framework Next.js)
 Paste the web variables, deploy. Vercel detects the pnpm workspace on its own.
 
+**Why the web RPC isn't `mainnet.base.org`.** It refuses `eth_getLogs` ("request limit reached"), which the app
+needs whenever the agent is unreachable. The web reads history from the agent first and falls back to logs in
+`NEXT_PUBLIC_LOG_RANGE`-block windows (publicnode allows 50,000; Base makes ~432k blocks a day).
+
 **7. Smoke test with $1** (on your phone, see TESTING.md "Mainnet beta")
 
 ## Rollback
