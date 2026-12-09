@@ -397,10 +397,10 @@ export function Organize({ circle, detail, me }: { circle: CircleView; detail: D
         {action.error && <Notice tone="error">{action.error}</Notice>}
         <div className="flex flex-col items-center gap-2 md:flex-row md:justify-between">
           <Button variant="quiet" onClick={cancel} disabled={action.busy} className="order-2 md:order-1">
-            Cancel circle and refund deposits
+            {circle.memberCount > 0 ? "Cancel circle and refund deposits" : "Cancel circle"}
           </Button>
           <Button onClick={start} busy={action.busy} disabled={circle.memberCount < 2 || !chosen} className="order-1 md:order-2 md:!w-auto">
-            Start circle with {circle.memberCount} {circle.memberCount === 1 ? "person" : "people"}
+            {circle.memberCount < 2 ? "Start circle" : `Start circle with ${circle.memberCount} people`}
           </Button>
         </div>
       </div>

@@ -187,7 +187,7 @@ function CircleHeader({ circle, me }: { circle: CircleView; me?: Address }) {
             <span>
               {circle.status === STATUS.OPEN
                 ? `${circle.memberCount} of ${circle.maxMembers} joined`
-                : `${circle.members.length} members`}
+                : `${circle.members.length} ${circle.members.length === 1 ? "member" : "members"}`}
             </span>
             <span aria-hidden className="hidden sm:inline">
               ·
