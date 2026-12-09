@@ -37,6 +37,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/**
+ * If React has to throw away the server HTML (an error while hydrating), it re-creates <html> and drops the
+ * data-theme the <head> boot script set, so the page falls back to light. Call before paint to set it again.
+ */
+export function restoreTheme() {
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = resolveTheme(readPref(), systemDark());
+}
+
 const snapshot = () => `${readPref()}|${document.documentElement.dataset.theme ?? "light"}`;
 const serverSnapshot = () => "system|light";
 
