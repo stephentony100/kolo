@@ -142,10 +142,11 @@ export default function NewGoalPage() {
   const autosaveDates = [0, 1, 2].map((k) => firstAutosave + k * freq * 86400);
 
   // The goal as it stands: what it buys, what the target costs, the autosave schedule and the lock date. On the review
-  // step the summary rows are already on the left, so the preview drops them.
+  // step (withRows = false) everything the summary on the left already says is dropped: target cost, adding now,
+  // autosave and lock. Only the goal's name and the upcoming autosave dates remain.
   const preview = (withRows: boolean) => (
     <section aria-label="Goal preview" className="overflow-hidden rounded-2xl border border-line bg-card shadow-[var(--k-shadow)]">
-      <div className="border-b border-line2 p-5">
+      <div className={`p-5 ${withRows || useAutosave ? "border-b border-line2" : ""}`}>
         <Eyebrow>Your goal</Eyebrow>
         <div className="mt-3 flex items-center gap-3">
           <span className="flex -space-x-1.5">
@@ -155,7 +156,7 @@ export default function NewGoalPage() {
           </span>
           <p className="min-w-0 text-[17px] leading-snug font-semibold tracking-[-0.02em]">{goalTitle(tickers, useTarget ? target : 0n)}</p>
         </div>
-        {useTarget && targetCost !== undefined && (
+        {withRows && useTarget && targetCost !== undefined && (
           <div className="mt-5">
             <p className="text-[13px] text-muted">Target costs about</p>
             <p className="mt-0.5 text-[34px] leading-none font-semibold tracking-[-0.05em] tabular">{usd(targetCost)}</p>
@@ -163,32 +164,34 @@ export default function NewGoalPage() {
           </div>
         )}
       </div>
-      <div className="divide-y divide-line2 px-5 py-1.5">
-        {withRows && <Row label="Adding now" value={canBuyNow && firstRaw > 0n ? usd(firstRaw) : "Nothing yet"} />}
-        {withRows && <Row label="Autosave" value={useAutosave ? `${usd(autoRaw)} ${freqLabel}` : "Off"} />}
-        {useAutosave && (
-          <div className="py-3">
-            <p className="text-[13px] text-muted">Next autosaves</p>
-            <ol className="mt-2 flex flex-wrap gap-1.5">
-              {autosaveDates.map((t, k) => (
-                <li key={t} className="rounded-full border border-line bg-bg2 px-2.5 py-0.5 text-[12px] font-medium tabular text-ink">
-                  {k === 0 && t <= now ? "Today" : day(t)}
-                </li>
-              ))}
-              <li className="px-1 py-0.5 text-[12px] text-faint">and on</li>
-            </ol>
-          </div>
-        )}
-        {(withRows || useLock) && (
-          <div className="flex items-baseline justify-between gap-4 py-2">
-            <span className="text-muted">Locked</span>
-            <span className="inline-flex items-center gap-1.5 text-right font-semibold">
-              {useLock && <LockIcon className="size-3.5 self-center" />}
-              {useLock ? `Until ${day(unlock)}` : "No, withdraw any time"}
-            </span>
-          </div>
-        )}
-      </div>
+      {(withRows || useAutosave) && (
+        <div className="divide-y divide-line2 px-5 py-1.5">
+          {withRows && <Row label="Adding now" value={canBuyNow && firstRaw > 0n ? usd(firstRaw) : "Nothing yet"} />}
+          {withRows && <Row label="Autosave" value={useAutosave ? `${usd(autoRaw)} ${freqLabel}` : "Off"} />}
+          {useAutosave && (
+            <div className="py-3">
+              <p className="text-[13px] text-muted">Next autosaves</p>
+              <ol className="mt-2 flex flex-wrap gap-1.5">
+                {autosaveDates.map((t, k) => (
+                  <li key={t} className="rounded-full border border-line bg-bg2 px-2.5 py-0.5 text-[12px] font-medium tabular text-ink">
+                    {k === 0 && t <= now ? "Today" : day(t)}
+                  </li>
+                ))}
+                <li className="px-1 py-0.5 text-[12px] text-faint">and on</li>
+              </ol>
+            </div>
+          )}
+          {withRows && (
+            <div className="flex items-baseline justify-between gap-4 py-2">
+              <span className="text-muted">Locked</span>
+              <span className="inline-flex items-center gap-1.5 text-right font-semibold">
+                {useLock && <LockIcon className="size-3.5 self-center" />}
+                {useLock ? `Until ${day(unlock)}` : "No, withdraw any time"}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 

@@ -103,82 +103,86 @@ export default function GoalPage({ params }: { params: Promise<{ id: string }> }
     </div>
   );
 
-  // Phone and tablet: Add money sits under the value card. Desktop: top of the rail.
   const canAdd = !goal.closed && isOwner;
 
-  const rail = (
-    <>
-      {canAdd && (
-        <div className="hidden xl:block">
-          <AddMoney goal={goal} />
-        </div>
-      )}
-      {!goal.closed && isOwner && <Withdraw goal={goal} now={now} />}
-      <p className="px-1 text-[12px] text-faint md:col-span-2 xl:col-span-1">
-        Tokenized stocks issued by Coinbase, valued at the latest reference price. Their value can go down as well as up.
-      </p>
-    </>
-  );
-
+  // One grid so every panel (and the one Add money form) mounts once. Desktop: main column left, rail right (Add money
+  // first). Phone and tablet: both wrappers are `display: contents`, and `order` interleaves them so Add money sits
+  // straight under the value card.
   return (
-    <AppShell back="/" header={header} rail={rail}>
-      {created && <Notice tone="ok">Your goal is set up.</Notice>}
+    <AppShell back="/" header={header}>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+        <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+          {created && <Notice tone="ok">Your goal is set up.</Notice>}
 
-      <Panel className="md:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div>
-            <p className="text-[13px] text-muted">Worth now</p>
-            <p className="mt-1.5 text-[44px] leading-none font-semibold tracking-[-0.055em] tabular md:text-[52px]">{usd(value)}</p>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-[13px] text-muted">You&apos;ve put in</p>
-            <p className="mt-1.5 text-[22px] leading-none font-semibold tracking-[-0.035em] tabular">{usd(goal.usdcIn)}</p>
-          </div>
-        </div>
-        <p className="mt-3 text-[13px] text-faint">Stocks can go down as well as up.</p>
-        {goal.targetShares > 0n && holdings[0]?.q && <Progress goal={goal} lead={holdings[0].q} />}
-      </Panel>
-
-      {canAdd && (
-        <div className="xl:hidden">
-          <AddMoney goal={goal} />
-        </div>
-      )}
-
-      <ListPanel title="Holdings" aside="Coinbase reference price">
-        {holdings.map((h, i) => {
-          const row = (
-            <>
-              <StockMark ticker={h.q?.ticker ?? "?"} size={32} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">
-                  {h.q?.ticker} <span className="font-normal text-muted">{h.q?.name}</span>
-                </p>
-                <p className="font-mono text-[11px] text-faint">{shares(h.raw, h.q?.multiplier)} shares</p>
+          <Panel className="max-xl:order-1 md:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+              <div>
+                <p className="text-[13px] text-muted">Worth now</p>
+                <p className="mt-1.5 text-[44px] leading-none font-semibold tracking-[-0.055em] tabular md:text-[52px]">{usd(value)}</p>
               </div>
-              <p className="font-semibold tabular">{usd(h.value)}</p>
-            </>
-          );
-          return h.q ? (
-            <Link key={i} href={`/stocks/${h.q.ticker}`} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-bg2">
-              {row}
-            </Link>
-          ) : (
-            <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-              {row}
+              <div className="sm:text-right">
+                <p className="text-[13px] text-muted">You&apos;ve put in</p>
+                <p className="mt-1.5 text-[22px] leading-none font-semibold tracking-[-0.035em] tabular">{usd(goal.usdcIn)}</p>
+              </div>
             </div>
-          );
-        })}
-      </ListPanel>
+            <p className="mt-3 text-[13px] text-faint">Stocks can go down as well as up.</p>
+            {goal.targetShares > 0n && holdings[0]?.q && <Progress goal={goal} lead={holdings[0].q} />}
+          </Panel>
 
-      {goal.closed ? (
-        <Panel>
-          <p className="font-semibold">This goal is finished</p>
-          <p className="mt-1 text-muted">Its stocks were sent to your account.</p>
-        </Panel>
-      ) : isOwner ? (
-        <AutosavePanel goal={goal} now={now} />
-      ) : null}
+          <ListPanel title="Holdings" aside="Coinbase reference price" className="max-xl:order-3">
+            {holdings.map((h, i) => {
+              const row = (
+                <>
+                  <StockMark ticker={h.q?.ticker ?? "?"} size={32} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">
+                      {h.q?.ticker} <span className="font-normal text-muted">{h.q?.name}</span>
+                    </p>
+                    <p className="font-mono text-[11px] text-faint">{shares(h.raw, h.q?.multiplier)} shares</p>
+                  </div>
+                  <p className="font-semibold tabular">{usd(h.value)}</p>
+                </>
+              );
+              return h.q ? (
+                <Link key={i} href={`/stocks/${h.q.ticker}`} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-bg2">
+                  {row}
+                </Link>
+              ) : (
+                <div key={i} className="flex items-center gap-3 px-5 py-3.5">
+                  {row}
+                </div>
+              );
+            })}
+          </ListPanel>
+
+          {goal.closed ? (
+            <Panel className="max-xl:order-4">
+              <p className="font-semibold">This goal is finished</p>
+              <p className="mt-1 text-muted">Its stocks were sent to your account.</p>
+            </Panel>
+          ) : isOwner ? (
+            <div className="max-xl:order-4">
+              <AutosavePanel goal={goal} now={now} />
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="contents xl:sticky xl:top-7 xl:flex xl:flex-col xl:gap-4">
+          {canAdd && (
+            <div className="max-xl:order-2">
+              <AddMoney goal={goal} />
+            </div>
+          )}
+          {canAdd && (
+            <div className="empty:hidden max-xl:order-5">
+              <Withdraw goal={goal} now={now} />
+            </div>
+          )}
+          <p className="px-1 text-[12px] text-faint max-xl:order-6">
+            Tokenized stocks issued by Coinbase, valued at the latest reference price. Their value can go down as well as up.
+          </p>
+        </aside>
+      </div>
     </AppShell>
   );
 }
