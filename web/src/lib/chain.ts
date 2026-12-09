@@ -33,7 +33,9 @@ export const AGENT_TIMEOUT_MS = 4000;
 
 /** fetch() against the agent API, aborted after AGENT_TIMEOUT_MS so a hung agent never blocks the UI. */
 export function agentFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${AGENT_URL}${path}`, { ...init, signal: AbortSignal.timeout(AGENT_TIMEOUT_MS) });
+  // AbortSignal.timeout is iOS 16+; older browsers just wait on the plain fetch.
+  const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(AGENT_TIMEOUT_MS) : undefined;
+  return fetch(`${AGENT_URL}${path}`, { ...init, signal });
 }
 
 /** Whether Kolo pays the gas (the paymaster is on). Only then may the UI say "No gas fees". */
