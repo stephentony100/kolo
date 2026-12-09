@@ -8,7 +8,7 @@ export function StartCircle({ onStart, pending }: { onStart: () => void; pending
         <Reveal className="rounded-[30px] border-[1.5px] border-dashed border-white/22 p-2.5 sm:p-3.5">
           <div className="grid overflow-hidden rounded-[22px] bg-white text-[#0f1330] md:min-h-[360px] md:grid-cols-2 md:items-center dark:bg-[#0d1230] dark:text-[#eef0fb]">
             <div className="relative grid h-full min-h-[260px] place-items-center p-6 sm:p-[30px] md:min-h-[360px]">
-              <span aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_60%_at_40%_60%,rgb(255_206_140/0.75),rgb(154_130_192/0.25)_60%,transparent_80%)]" />
+              <span aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_60%_at_40%_60%,rgb(154_130_192/0.5),rgb(52_66_180/0.18)_60%,transparent_80%)]" />
               <div
                 role="img"
                 aria-label="A WhatsApp message with a Kolo invite link: Yaba Girls Ajo, $5 weekly, 4 spots, NVDA and AAPL"

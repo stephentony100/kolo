@@ -186,15 +186,15 @@ function ProductCard({ card }: { card: Card }) {
   );
 }
 
-/** The featured card: a warm sunrise haze with a payout bought within 1% floating on it. */
+/** The featured card: a dusk haze (never gold: that means money arriving) with a buy within 1% floating on it. */
 function FairPriceCard({ card }: { card: Card }) {
   return (
     <Reveal
       as="article"
-      className="relative flex min-h-[400px] flex-col overflow-hidden rounded-[22px] border border-[#f6dfbd] bg-[linear-gradient(180deg,#fff7ea,#fdeedd)] px-7 pt-7 shadow-[0_24px_60px_-30px_rgb(227_154_45/0.45)] xl:min-h-[420px] xl:px-[30px] xl:pt-[30px] dark:border-[#3a2c14] dark:bg-[linear-gradient(180deg,#1c1710,#261c0e)]"
+      className="relative flex min-h-[400px] flex-col overflow-hidden rounded-[22px] border border-[#e0daf3] bg-[linear-gradient(180deg,#f6f4fd,#ece8f9)] px-7 pt-7 shadow-[0_24px_60px_-30px_rgb(122_99_176/0.45)] xl:min-h-[420px] xl:px-[30px] xl:pt-[30px] dark:border-[#2c2552] dark:bg-[linear-gradient(180deg,#131130,#1a1640)]"
     >
       <CardText card={card} />
-      <span aria-hidden className="absolute inset-x-[-10%] bottom-[-60px] h-[220px] bg-[radial-gradient(50%_60%_at_50%_100%,rgb(255_200_130/0.9),rgb(255_220_170/0.35)_55%,transparent_75%)]" />
+      <span aria-hidden className="absolute inset-x-[-10%] bottom-[-60px] h-[220px] bg-[radial-gradient(50%_60%_at_50%_100%,rgb(154_130_192/0.7),rgb(190_175_230/0.3)_55%,transparent_75%)]" />
       <div
         aria-hidden
         className="relative mx-auto mt-auto mb-11 flex w-[72%] max-w-[260px] flex-col gap-0.5 rounded-2xl bg-[#3442b4] px-4 py-3.5 text-white shadow-[0_20px_40px_-14px_rgb(52_66_180/0.6)]"

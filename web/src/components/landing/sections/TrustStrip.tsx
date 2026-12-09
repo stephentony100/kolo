@@ -8,9 +8,9 @@ export function TrustStrip() {
         <Reveal className="flex flex-wrap items-center gap-x-6 gap-y-5">
           <span
             aria-hidden
-            className="grid size-[72px] shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_42%,#fff4d8,#ffd98a_55%,#f0a63a)] shadow-[0_0_0_8px_color-mix(in_srgb,var(--k-gold)_16%,transparent),0_14px_40px_-12px_rgb(227_154_45/0.6)] xl:size-[84px]"
+            className="grid size-[72px] shrink-0 place-items-center rounded-full border border-line bg-accent-soft text-accent shadow-[0_0_0_8px_var(--k-line2),var(--k-shadow)] xl:size-[84px]"
           >
-            <svg viewBox="0 0 24 24" className="size-7 xl:size-8" fill="none" stroke="#151a45" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" className="size-7 xl:size-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="5" y="11" width="14" height="9" rx="2" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>

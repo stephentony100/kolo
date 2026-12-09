@@ -341,12 +341,14 @@ function createSky(stage: HTMLDivElement, initial: Theme, force: boolean, cb: { 
 
   // ---------------------------------------------------------------- post: bloom, ACES, grain + vignette
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
   // phones get a half-resolution bloom
   const bloomRes = () => new THREE.Vector2(W() * (phone ? 0.5 : 1), H() * (phone ? 0.5 : 1));
   const bloom = new UnrealBloomPass(bloomRes(), 0.38, 0.5, 1.1);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const outputPass = new OutputPass();
+  composer.addPass(outputPass);
   const grain = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAmt: { value: 0.045 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -492,17 +494,38 @@ function createSky(stage: HTMLDivElement, initial: Theme, force: boolean, cb: { 
       ro.disconnect();
       document.removeEventListener("visibilitychange", sync);
       renderer.domElement.removeEventListener("webglcontextlost", onLost);
+      gsap.killTweensOf(S);
+      // Scene resources: geometries, materials, textures (including ShaderMaterial uniforms) and instance buffers.
+      const textures = new Set<THREE.Texture>();
+      const collect = (v: unknown) => {
+        if (v instanceof THREE.Texture) textures.add(v);
+        else if (v && typeof v === "object" && "value" in v && (v as { value: unknown }).value instanceof THREE.Texture)
+          textures.add((v as { value: THREE.Texture }).value);
+      };
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
+        if (o instanceof THREE.InstancedMesh) o.dispose();
         const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
         mats.forEach((mat) => {
-          Object.values(mat as unknown as Record<string, unknown>).forEach((v) => v instanceof THREE.Texture && v.dispose());
-          (mat as THREE.Material).dispose();
+          Object.values(mat as unknown as Record<string, unknown>).forEach(collect);
+          if (mat instanceof THREE.ShaderMaterial) Object.values(mat.uniforms).forEach(collect);
+          mat.dispose();
         });
       });
-      (wu.normalSampler.value as THREE.Texture | undefined)?.dispose();
+      // The Water's mirror render target isn't exposed, but its texture points back to it.
+      const mirror = wu.mirrorSampler.value as THREE.Texture | undefined;
+      mirror?.renderTarget?.dispose();
+      textures.forEach((t) => (t.renderTarget ? t.renderTarget.dispose() : t.dispose()));
+      // EffectComposer.dispose() only frees its own targets and copy pass, not the passes added to it.
+      renderPass.dispose();
+      bloom.dispose();
+      // three r187's UnrealBloomPass.dispose() misses its luminosity high-pass material.
+      bloom.materialHighPassFilter.dispose();
+      outputPass.dispose();
+      grain.dispose();
       composer.dispose();
+      renderer.renderLists.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
