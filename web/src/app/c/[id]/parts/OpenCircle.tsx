@@ -72,31 +72,17 @@ export function JoinView({ circle, me }: { circle: CircleView; me?: Address }) {
 
   return (
     <div className="grid gap-4 pt-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-6 md:pt-0 xl:grid-cols-[minmax(0,1.25fr)_420px]">
-      <SkyCard className="min-h-[248px] md:min-h-[520px]">
-        <div className="flex h-full min-h-[inherit] flex-col px-5 pt-5 pb-16 md:px-8 md:pt-8 md:pb-20">
-          <p className="text-[13px] text-white/75">Savings circle on Kolo</p>
-          <h1 className="mt-1.5 text-[32px] leading-[1.05] font-semibold tracking-[-0.05em] !text-white md:text-[44px]">{circle.name}</h1>
-          <p className="mt-2 text-[14px] text-white/80">
-            Organized by <span className="font-mono text-[13px]">{shortAddress(circle.organizer)}</span>
-          </p>
-          <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/20 bg-white/10 backdrop-blur-md md:mt-8">
-            <Fact label={every(circle.period)} value={usd(circle.contribution)} />
-            <Fact label="each pot" value={usd(pot, { cents: false })} />
-            <Fact label="joined" value={`${circle.memberCount} of ${circle.maxMembers}`} />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {basket.map((b) => (
-              <span
-                key={b.stockIdx}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 py-0.5 pr-2.5 pl-1 text-[12px] font-medium text-white backdrop-blur-md"
-              >
-                <StockMark ticker={b.quote?.ticker ?? "?"} size={16} />
-                {b.weightBps / 100}% {b.quote?.ticker}
-              </span>
-            ))}
-          </div>
-        </div>
-      </SkyCard>
+      <InviteSky
+        className="min-h-[248px] md:min-h-[520px]"
+        name={circle.name}
+        organizer={circle.organizer}
+        period={circle.period}
+        contribution={circle.contribution}
+        pot={pot}
+        joined={circle.memberCount}
+        maxMembers={circle.maxMembers}
+        basket={basket.map((b) => ({ stockIdx: b.stockIdx, ticker: b.quote?.ticker, weightBps: b.weightBps }))}
+      />
 
       {/* phone: the terms are their own panel and Join is pinned; tablet up: one Join card */}
       <section className="flex flex-col md:rounded-2xl md:border md:border-line md:bg-card md:p-7 md:shadow-[var(--k-shadow)]">
@@ -144,10 +130,73 @@ export function JoinView({ circle, me }: { circle: CircleView; me?: Address }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+/**
+ * The circle as an invite shows it: name, organizer, the three facts and what the pot buys, over the sky. Used by the
+ * invite page and, `compact`, by the live preview on "Start a circle".
+ */
+export function InviteSky({
+  name,
+  organizer,
+  period,
+  contribution,
+  pot,
+  joined,
+  maxMembers,
+  basket,
+  compact,
+  className = "",
+}: {
+  name: string;
+  organizer?: string;
+  period: number;
+  contribution: bigint;
+  pot: bigint;
+  joined: number;
+  maxMembers: number;
+  basket: { stockIdx: number; ticker?: string; weightBps: number }[];
+  compact?: boolean;
+  className?: string;
+}) {
+  const Title = compact ? "p" : "h1";
   return (
-    <div className="bg-[#0b0f2e]/20 px-3 py-2.5 md:px-4 md:py-3.5">
-      <p className="text-[18px] leading-tight font-semibold tracking-[-0.03em] text-white tabular md:text-[24px]">{value}</p>
+    <SkyCard className={className}>
+      <div className={`flex h-full min-h-[inherit] flex-col px-5 pt-5 ${compact ? "pb-16" : "pb-16 md:px-8 md:pt-8 md:pb-20"}`}>
+        <p className="text-[13px] text-white/75">Savings circle on Kolo</p>
+        <Title
+          className={`mt-1.5 leading-[1.05] font-semibold tracking-[-0.05em] break-words !text-white ${compact ? "text-[28px]" : "text-[32px] md:text-[44px]"}`}
+        >
+          {name}
+        </Title>
+        {organizer && (
+          <p className="mt-2 text-[14px] text-white/80">
+            Organized by <span className="font-mono text-[13px]">{shortAddress(organizer)}</span>
+          </p>
+        )}
+        <div className={`mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/20 bg-white/10 backdrop-blur-md ${compact ? "" : "md:mt-8"}`}>
+          <Fact label={every(period)} value={usd(contribution)} compact={compact} />
+          <Fact label="each pot" value={usd(pot, { cents: false })} compact={compact} />
+          <Fact label="joined" value={`${joined} of ${maxMembers}`} compact={compact} />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {basket.map((b) => (
+            <span
+              key={b.stockIdx}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 py-0.5 pr-2.5 pl-1 text-[12px] font-medium text-white backdrop-blur-md"
+            >
+              <StockMark ticker={b.ticker ?? "?"} size={16} />
+              {b.weightBps / 100}% {b.ticker}
+            </span>
+          ))}
+        </div>
+      </div>
+    </SkyCard>
+  );
+}
+
+function Fact({ label, value, compact }: { label: string; value: string; compact?: boolean }) {
+  return (
+    <div className={`bg-[#0b0f2e]/20 px-3 py-2.5 ${compact ? "" : "md:px-4 md:py-3.5"}`}>
+      <p className={`text-[18px] leading-tight font-semibold tracking-[-0.03em] text-white tabular ${compact ? "" : "md:text-[24px]"}`}>{value}</p>
       <p className="text-[12px] text-white/75">{label}</p>
     </div>
   );

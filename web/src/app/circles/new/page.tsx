@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { decodeEventLog, encodeFunctionData } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
-import { AppShell } from "@/components/AppShell";
-import { ActionBar, Button, ButtonLink, Notice, Panel, Row } from "@/components/ui";
+import { AppShell, PageHeader } from "@/components/AppShell";
+import { ActionBar, Button, ButtonLink, Eyebrow, ListPanel, Notice, Panel, Row } from "@/components/ui";
+import { Choice, FormSection, Switch, inputClass } from "@/components/form";
 import { StockPicker, equalWeights } from "@/components/StockPicker";
+import { InviteSky } from "@/app/c/[id]/parts/OpenCircle";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
 import { approveExact, type KoloCall } from "@/lib/calls";
@@ -95,10 +97,12 @@ export default function NewCirclePage() {
   if (auth.status === "signed-out")
     return (
       <AppShell back="/">
-        <p className="mt-10 text-center text-muted">Create an account to start a circle.</p>
-        <div className="mt-6">
-          <ButtonLink href="/">Create account</ButtonLink>
-        </div>
+        <Panel className="mt-10 text-center md:mx-auto md:max-w-md">
+          <p className="text-muted">Create an account to start a circle.</p>
+          <div className="mt-5">
+            <ButtonLink href="/">Create account</ButtonLink>
+          </div>
+        </Panel>
       </AppShell>
     );
 
@@ -106,141 +110,195 @@ export default function NewCirclePage() {
     .map((i, k) => `${(weights[k] / 100).toFixed(weights[k] % 100 ? 1 : 0)}% ${quotes[i]?.ticker}`)
     .join(" / ");
 
+  // What friends will see when they open the invite link, built from the form as it stands.
+  const preview = (
+    <section aria-label="Invite preview">
+      <Eyebrow className="mb-2.5 px-1">What friends will see</Eyebrow>
+      <InviteSky
+        compact
+        className="min-h-[300px]"
+        name={name.trim() || "Your circle"}
+        organizer={auth.address}
+        period={freq * 86400}
+        contribution={contributionRaw}
+        pot={BigInt(Math.round(pot * 1e6))}
+        joined={joins ? 1 : 0}
+        maxMembers={memberCount}
+        basket={picked.map((i, k) => ({ stockIdx: i, ticker: quotes[i]?.ticker, weightBps: weights[k] }))}
+      />
+      <p className="mt-2.5 px-1 text-[13px] text-muted">
+        They open your link, see this, and join in two taps. Payouts are tokenized stocks issued by Coinbase.
+      </p>
+    </section>
+  );
+
   if (review)
     return (
-      <AppShell back="/circles/new">
-        <h1 className="mt-2 text-[32px] font-extrabold">Check your circle</h1>
-        <Panel className="mt-5">
-          <p className="text-lg font-bold">{name.trim()}</p>
-          <div className="mt-3 divide-y divide-line">
-            <Row label="Each person puts in" value={`${usd(contributionRaw)} ${FREQUENCIES.find((f) => f.days === freq)?.label.toLowerCase()}`} />
-            <Row label="Members" value={memberCount} />
-            <Row label="Each pot" value={usd(BigInt(Math.round(pot * 1e6)))} />
-            <Row label="The pot buys" value={stockLabel} />
-            <Row label="Security deposit" value={usd(depositRaw)} />
-            <Row label="Rounds" value={`${memberCount}, one payout each`} />
-          </div>
-        </Panel>
-        <div className="mt-4 space-y-3">
-          <Notice>
-            Everyone pays a {usd(depositRaw)} deposit when they join. It covers a missed payment and comes back when
-            the circle ends.
-          </Notice>
-          <Notice tone="warn">Payouts are bought as tokenized stocks. Their value can go down as well as up.</Notice>
-          <Notice>
-            You set the payout order before starting. People paid early are trusted most: if they stop paying
-            afterwards, only their deposit covers it. Invite people you know.
-          </Notice>
-          {joins && depositRaw > 0n && balance !== undefined && balance < depositRaw && (
-            <Notice tone="error">
-              You need {usd(depositRaw)} USDC for your own deposit. <a href="/deposit" className="underline">Add USDC</a>
+      <AppShell
+        back="/circles/new"
+        header={
+          <PageHeader
+            eyebrow="New circle"
+            title="Check your circle"
+            actions={
+              <Button variant="secondary" size="md" onClick={() => setReview(false)} disabled={action.busy}>
+                Edit
+              </Button>
+            }
+          />
+        }
+      >
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <ListPanel title={name.trim()}>
+              <div className="px-5 py-2">
+                <Row label="Each person puts in" value={`${usd(contributionRaw)} ${FREQUENCIES.find((f) => f.days === freq)?.label.toLowerCase()}`} />
+                <Row label="Members" value={memberCount} />
+                <Row label="Each pot" value={usd(BigInt(Math.round(pot * 1e6)))} />
+                <Row label="The pot buys" value={stockLabel} />
+                <Row label="Security deposit" value={usd(depositRaw)} />
+                <Row label="Rounds" value={`${memberCount}, one payout each`} />
+              </div>
+            </ListPanel>
+            <Notice>
+              Everyone pays a {usd(depositRaw)} deposit when they join. It covers a missed payment and comes back when
+              the circle ends.
             </Notice>
-          )}
-          {action.error && <Notice tone="error">{action.error}</Notice>}
+            <Notice tone="warn">Payouts are bought as tokenized stocks. Their value can go down as well as up.</Notice>
+            <Notice>
+              You set the payout order before starting. People paid early are trusted most: if they stop paying
+              afterwards, only their deposit covers it. Invite people you know.
+            </Notice>
+          </div>
+          <aside className="flex flex-col gap-4 xl:sticky xl:top-8">
+            <div className="hidden xl:block">{preview}</div>
+            {joins && depositRaw > 0n && balance !== undefined && balance < depositRaw && (
+              <Notice tone="error">
+                You need {usd(depositRaw)} USDC for your own deposit. <a href="/deposit" className="underline">Add USDC</a>
+              </Notice>
+            )}
+            {action.error && <Notice tone="error">{action.error}</Notice>}
+            <ActionBar withNav>
+              <Button onClick={create} busy={action.busy}>
+                {action.state === "pending" ? "Creating circle" : "Create circle"}
+              </Button>
+            </ActionBar>
+          </aside>
         </div>
-        <ActionBar withNav>
-          <Button onClick={create} busy={action.busy}>
-            {action.state === "pending" ? "Creating circle" : "Create circle"}
-          </Button>
-        </ActionBar>
       </AppShell>
     );
 
   return (
-    <AppShell back="/">
-      <h1 className="mt-2 text-[32px] font-extrabold">Start a circle</h1>
+    <AppShell back="/" header={<PageHeader eyebrow="New circle" title="Start a circle" />}>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start xl:gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
+          <FormSection title="Name">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={48}
+              placeholder="e.g. Office ajo, Lekki girls"
+              aria-label="Name"
+              className={inputClass}
+            />
+          </FormSection>
 
-      <label className="mt-6 block">
-        <span className="font-bold">Name</span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={48}
-          placeholder="e.g. Office ajo, Lekki girls"
-          className="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3.5 outline-none focus:border-adire-300"
-        />
-      </label>
+          <FormSection title="Each person puts in">
+            <fieldset>
+              <legend className="sr-only">Amount</legend>
+              <div className="flex gap-2">
+                {AMOUNTS.map((a) => (
+                  <Choice
+                    key={a}
+                    big
+                    on={!custom && amount === a}
+                    onClick={() => {
+                      setAmount(a);
+                      setCustom("");
+                    }}
+                  >
+                    ${a}
+                  </Choice>
+                ))}
+                <input
+                  inputMode="decimal"
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value.replace(/[^0-9.]/g, ""))}
+                  placeholder="Other"
+                  aria-label="Other amount in USD"
+                  className={`min-h-12 w-24 rounded-xl border px-3 text-center text-[17px] font-semibold tabular outline-none transition-colors placeholder:font-normal placeholder:text-faint focus:border-accent ${
+                    custom ? "border-accent bg-accent-soft text-accent" : "border-line bg-card"
+                  }`}
+                />
+              </div>
+            </fieldset>
+            <fieldset className="mt-2">
+              <legend className="sr-only">How often</legend>
+              <div className="flex gap-2">
+                {FREQUENCIES.map((f) => (
+                  <Choice key={f.days} on={freq === f.days} onClick={() => setFreq(f.days)}>
+                    {f.label}
+                  </Choice>
+                ))}
+              </div>
+            </fieldset>
+          </FormSection>
 
-      <fieldset className="mt-6">
-        <legend className="font-bold">Each person puts in</legend>
-        <div className="mt-2 flex gap-2">
-          {AMOUNTS.map((a) => (
-            <button
-              key={a}
-              type="button"
-              onClick={() => {
-                setAmount(a);
-                setCustom("");
-              }}
-              aria-pressed={!custom && amount === a}
-              className={`flex-1 rounded-2xl border py-3 font-display text-xl font-bold ${!custom && amount === a ? "border-adire-800 bg-adire-800 text-white" : "border-line bg-white"}`}
-            >
-              ${a}
-            </button>
-          ))}
-          <input
-            inputMode="decimal"
-            value={custom}
-            onChange={(e) => setCustom(e.target.value.replace(/[^0-9.]/g, ""))}
-            placeholder="Other"
-            aria-label="Other amount in USD"
-            className={`w-24 rounded-2xl border bg-white px-3 text-center font-bold outline-none ${custom ? "border-adire-800" : "border-line"}`}
-          />
+          <FormSection title="Members" hint={`Including you. Up to ${Math.max(maxMembers, 2)} at this amount.`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  aria-label="Fewer members"
+                  onClick={() => setMembers(Math.max(2, memberCount - 1))}
+                  className="grid size-11 place-items-center rounded-full border border-line bg-card text-xl font-semibold text-ink transition-colors hover:bg-bg2"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center text-[28px] font-semibold tracking-[-0.04em] tabular" aria-live="polite">
+                  {memberCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="More members"
+                  onClick={() => setMembers(Math.min(maxMembers, memberCount + 1))}
+                  className="grid size-11 place-items-center rounded-full border border-line bg-card text-xl font-semibold text-ink transition-colors hover:bg-bg2"
+                >
+                  +
+                </button>
+              </div>
+              <p className="text-right text-[13px] text-muted">
+                Each pot
+                <b className="block text-[18px] font-semibold tracking-[-0.02em] text-ink tabular">{usd(BigInt(Math.round(pot * 1e6)))}</b>
+              </p>
+            </div>
+            <div className="mt-5 border-t border-line2 pt-4">
+              <p className="font-semibold">Security deposit: {usd(BigInt(Math.round(contribution * 1e6)))} each</p>
+              <p className="mt-0.5 text-[14px] text-muted">
+                Everyone pays one contribution when they join. It covers a missed round and comes back at the end.
+              </p>
+            </div>
+            <div className="mt-4 border-t border-line2 pt-4">
+              <Switch on={joins} onChange={setJoins} title="I'm saving in this circle too" hint="Leave on unless you're only organizing." />
+            </div>
+          </FormSection>
+
+          <FormSection title="What the pot buys" hint="Pick up to 4. The pot is split equally between them.">
+            <StockPicker quotes={quotes} now={now} picked={picked} onChange={setPicked} />
+          </FormSection>
         </div>
-        <div className="mt-3 flex gap-2">
-          {FREQUENCIES.map((f) => (
-            <button
-              key={f.days}
-              type="button"
-              onClick={() => setFreq(f.days)}
-              aria-pressed={freq === f.days}
-              className={`flex-1 rounded-2xl border px-2 py-2.5 text-[15px] ${freq === f.days ? "border-adire-800 bg-adire-50 font-bold text-adire-800" : "border-line bg-white"}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
 
-      <div className="mt-6 flex items-center justify-between rounded-2xl bg-white p-4">
-        <div>
-          <p className="font-bold">Members</p>
-          <p className="text-[14px] text-muted">Including you. Up to {Math.max(maxMembers, 2)} at this amount.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button type="button" aria-label="Fewer members" onClick={() => setMembers(Math.max(2, memberCount - 1))} className="size-10 rounded-full bg-adire-50 text-xl font-bold text-adire-800">
-            −
-          </button>
-          <span className="w-6 text-center font-display text-2xl font-bold tabular">{memberCount}</span>
-          <button type="button" aria-label="More members" onClick={() => setMembers(Math.min(maxMembers, memberCount + 1))} className="size-10 rounded-full bg-adire-50 text-xl font-bold text-adire-800">
-            +
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-3 rounded-2xl bg-white p-4">
-        <p className="font-bold">Security deposit: {usd(BigInt(Math.round(contribution * 1e6)))} each</p>
-        <p className="text-[14px] text-muted">
-          Everyone pays one contribution when they join. It covers a missed round and comes back at the end.
-        </p>
-      </div>
-      <label className="mt-3 flex items-start gap-3 rounded-2xl bg-white p-4">
-        <input type="checkbox" checked={joins} onChange={(e) => setJoins(e.target.checked)} className="mt-1 size-5 accent-[var(--color-adire-800)]" />
-        <span>
-          <span className="font-bold">I&apos;m saving in this circle too</span>
-          <span className="block text-[14px] text-muted">Leave on unless you&apos;re only organizing.</span>
-        </span>
-      </label>
-
-      <h2 className="mt-8 font-bold">What the pot buys</h2>
-      <p className="text-[14px] text-muted">Pick up to 4. The pot is split equally between them.</p>
-      <StockPicker quotes={quotes} now={now} picked={picked} onChange={setPicked} />
-
-      <div className="sticky bottom-24 mt-6 space-y-2">
-        {!fits && <Notice tone="error">During the beta, circles are limited to $50 in total. Lower the amount.</Notice>}
-        <Button disabled={!valid} onClick={() => setReview(true)}>
-          Review circle
-        </Button>
+        {/* Phone and tablet: the preview follows the form and the button floats above the tab bar (`contents` lets it
+            stick across the whole form). Desktop: preview and button share a sticky column. */}
+        <aside className="contents xl:sticky xl:top-8 xl:flex xl:flex-col xl:gap-4">
+          <div className="mt-2 xl:mt-0">{preview}</div>
+          <div className="sticky bottom-24 space-y-2 xl:static">
+            {!fits && <Notice tone="error">During the beta, circles are limited to $50 in total. Lower the amount.</Notice>}
+            <Button disabled={!valid} onClick={() => setReview(true)}>
+              Review circle
+            </Button>
+          </div>
+        </aside>
       </div>
     </AppShell>
   );
