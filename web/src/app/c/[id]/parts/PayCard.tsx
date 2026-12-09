@@ -4,7 +4,7 @@ import { encodeFunctionData, type Address } from "viem";
 import { koloCirclesAbi } from "@kolo/shared";
 import { Button, Eyebrow, Notice, Panel } from "@/components/ui";
 import { openRound } from "@/lib/circles";
-import { CONTRACTS } from "@/lib/chain";
+import { CONTRACTS, GAS_SPONSORED } from "@/lib/chain";
 import { approveExact } from "@/lib/calls";
 import { day, dayTime, relative, usd } from "@/lib/format";
 import { STATUS, useChainNow, useUsdcBalance, useWaitingReason, type CircleView, type MemberState } from "@/hooks/useKolo";
@@ -103,9 +103,11 @@ export function PayCard({ circle, detail, me, myState }: { circle: CircleView; d
               </div>
             );
           })}
-          <p className="mt-2.5 text-center text-[12px] text-faint">
-            {balance !== undefined ? `You have ${usd(balance)} USDC. ` : ""}No gas fees.
-          </p>
+          {(balance !== undefined || GAS_SPONSORED) && (
+            <p className="mt-2.5 text-center text-[12px] text-faint">
+              {[balance !== undefined && `You have ${usd(balance)} USDC.`, GAS_SPONSORED && "No gas fees."].filter(Boolean).join(" ")}
+            </p>
+          )}
         </section>
       ) : allDone ? (
         <Panel>

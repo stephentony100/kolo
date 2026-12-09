@@ -27,6 +27,7 @@ import {
 } from "@/hooks/useKolo";
 import { openRound, roundDeadline, unpaidRounds } from "@/lib/circles";
 import { day, shares, usd, valueUsdc } from "@/lib/format";
+import { GAS_SPONSORED } from "@/lib/chain";
 
 export default function Page() {
   const auth = useKoloAuth();
@@ -334,7 +335,7 @@ function CircleNext({ id, me }: { id: bigint; me?: Address }) {
         <ButtonLink href={`/c/${id}`} className="mt-4">
           Pay {usd(circle.contribution)}
         </ButtonLink>
-        <p className="mt-2 text-center text-[12px] text-faint">No gas fees. One Face ID confirmation.</p>
+        <p className="mt-2 text-center text-[12px] text-faint">{GAS_SPONSORED ? "No gas fees. " : ""}One Face ID confirmation.</p>
       </section>
     );
   }

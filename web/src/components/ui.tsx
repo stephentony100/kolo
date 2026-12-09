@@ -92,17 +92,47 @@ export function ListPanel({ title, aside, children, className = "" }: { title: R
   );
 }
 
-export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "error" | "ok"; children: ReactNode }) {
+/**
+ * An inline message. `warn` is a caution (indigo tint plus a warning glyph), never gold: gold is kept for money
+ * arriving, which is what `arrived` is for. `ok` / `error` are green and red, so only use them for paid / missed / failed.
+ */
+export function Notice({
+  tone = "info",
+  className = "",
+  children,
+}: {
+  tone?: "info" | "warn" | "error" | "ok" | "arrived";
+  className?: string;
+  children: ReactNode;
+}) {
   const t = {
     info: "bg-accent-soft text-ink",
-    warn: "bg-gold-50 text-gold-ink border border-gold-line",
+    warn: "bg-accent-soft text-ink border border-adire-300/45",
     error: "bg-missed-50 text-missed",
     ok: "bg-paid-50 text-paid",
+    arrived: "bg-gold-50 text-gold-ink border border-gold-line",
   }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-[15px] ${t}`}>
-      {children}
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-[15px] ${t} ${className}`}>
+      {tone === "warn" ? (
+        <div className="flex items-start gap-2.5">
+          <WarnIcon />
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
+      ) : (
+        children
+      )}
     </div>
+  );
+}
+
+function WarnIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="mt-[3px] size-4 shrink-0 text-accent" fill="none" aria-hidden>
+      <path d="M10 3.2 17.4 16H2.6L10 3.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M10 8.2v3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="10" cy="13.9" r="0.95" fill="currentColor" />
+    </svg>
   );
 }
 

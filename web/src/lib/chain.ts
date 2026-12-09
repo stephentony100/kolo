@@ -28,6 +28,9 @@ export const CONTRACTS = {
 /** Kolo agent API (index, stats, push subscriptions). */
 export const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? "";
 
+/** Whether Kolo pays the gas (the paymaster is on). Only then may the UI say "No gas fees". */
+export const GAS_SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === "1";
+
 /**
  * Gas sponsorship goes through our own /api/paymaster proxy (the CDP URL never reaches the browser).
  * Absolute URL because the Base Account popup calls it from keys.coinbase.com.

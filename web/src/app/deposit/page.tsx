@@ -78,15 +78,15 @@ export default function DepositPage() {
           </Panel>
 
           {arrived > 0n && (
-            <section className="rounded-2xl border border-gold-line bg-gold-50 p-5" role="status">
-              <p className="text-[17px] font-semibold tracking-[-0.02em] text-gold-ink">
+            <Notice tone="arrived" className="!rounded-2xl !p-5">
+              <p className="text-[17px] font-semibold tracking-[-0.02em]">
                 <span className="tabular">{usd(arrived)}</span> USDC arrived.
               </p>
               <p className="mt-0.5 text-[14px] text-ink">You&apos;re ready to make your first contribution.</p>
               <ButtonLink href="/" className="mt-4">
                 Go to my circles
               </ButtonLink>
-            </section>
+            </Notice>
           )}
         </div>
 

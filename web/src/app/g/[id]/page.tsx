@@ -10,7 +10,7 @@ import { Button, Chip, ListPanel, Notice, Panel, Row, StockMark } from "@/compon
 import { Choice } from "@/components/form";
 import { LockIcon } from "@/components/shell/icons";
 import { useKoloAuth } from "@/lib/auth";
-import { CONTRACTS } from "@/lib/chain";
+import { CONTRACTS, GAS_SPONSORED } from "@/lib/chain";
 import { approveExact, type KoloCall } from "@/lib/calls";
 import { day, dayTime, relative, shares, usd, valueUsdc } from "@/lib/format";
 import {
@@ -270,7 +270,7 @@ function AddMoney({ goal }: { goal: GoalView }) {
         <Button onClick={add} busy={action.busy || quote.isFetching && !quote.data} disabled={!quote.data?.ok || overCap || short}>
           Buy {usd(amt)} of stock
         </Button>
-        <p className="text-center text-[12px] text-faint">No gas fees. One Face ID confirmation.</p>
+        <p className="text-center text-[12px] text-faint">{GAS_SPONSORED ? "No gas fees. " : ""}One Face ID confirmation.</p>
       </div>
     </Panel>
   );
