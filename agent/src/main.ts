@@ -10,6 +10,7 @@ import { runAutosaves, runCircles, runRecaps } from "./jobs.ts";
 import { Outbox, flush } from "./notify.ts";
 import { startServer } from "./server.ts";
 import { AlertSender, evaluate, type Health } from "./alerts.ts";
+import { createGasStarter } from "./starter.ts";
 import { log } from "./log.ts";
 
 const ONCE = process.argv.includes("--once");
@@ -33,12 +34,15 @@ async function tick() {
   state.lastTick = now;
   save();
   health.executorWei = await publicClient.getBalance({ address: executorAddress });
+  // Topped up enough for another starter: clear the "gas starters paused" alert.
+  const gs = config.gasStarter;
+  if (health.gasStarterLowReserve !== undefined && health.executorWei >= gs.reserveWei + 2n * gs.amountWei) delete health.gasStarterLowReserve;
   return now;
 }
 
 log(
   "agent",
-  `${config.local ? "LOCAL FORK" : "MAINNET"} circles=${config.circles} vault=${config.vault} executor=${executorAddress} builder=${config.builderCode} push=${config.vapid ? "on" : "off"}`,
+  `${config.local ? "LOCAL FORK" : "MAINNET"} circles=${config.circles} vault=${config.vault} executor=${executorAddress} builder=${config.builderCode} push=${config.vapid ? "on" : "off"} gasStarter=${config.gasStarter.dailyCap > 0 ? `${config.gasStarter.amountWei}wei x${config.gasStarter.dailyCap}/day` : "off"}`,
 );
 
 if (ONCE) {
@@ -46,7 +50,13 @@ if (ONCE) {
   process.exit(0);
 }
 
-startServer(() => state, save, () => health);
+const gasStarter = createGasStarter({
+  getState: () => state,
+  save,
+  onLowReserve: (wei) => (health.gasStarterLowReserve = wei),
+  onSent: () => delete health.gasStarterLowReserve,
+});
+startServer(() => state, save, () => health, gasStarter);
 let running = false;
 async function loop() {
   if (running) return; // never overlap ticks (one executor nonce stream)

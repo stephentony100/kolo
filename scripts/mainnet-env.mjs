@@ -41,4 +41,12 @@ DATA_DIR=/data
 TICK_SECONDS=60
 ANTHROPIC_API_KEY=<optional: Claude-written weekly circle recaps; a plain template is used without it>
 ALERT_WEBHOOK_URL=<optional: Discord or Slack incoming webhook for operator alerts>
+# Gas starter: a few cents of ETH for new users while the paymaster is off (defaults; GAS_STARTER_DAILY_CAP=0 turns it off)
+GAS_STARTER_WEI=50000000000000
+GAS_STARTER_MIN_USDC=1000000
+GAS_STARTER_THRESHOLD_WEI=10000000000000
+GAS_STARTER_COOLDOWN_S=604800
+GAS_STARTER_DAILY_CAP=30
+GAS_STARTER_RESERVE_WEI=2000000000000000
+GAS_STARTER_IP_LIMIT=10
 `);

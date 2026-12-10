@@ -5,6 +5,8 @@ import type { PushSub, State } from "./store.ts";
 import { formatEther } from "viem";
 import { isStale, type Health } from "./alerts.ts";
 import { log } from "./log.ts";
+import { RateLimiter, sentLast24h } from "./gas.ts";
+import type { GasStarter } from "./starter.ts";
 
 const MAX_BODY = 8_192;
 const MAX_SUBS_PER_ADDRESS = 5;
@@ -14,7 +16,8 @@ const MAX_RECENT = 50;
  * Small read API for the web app + push subscription endpoint. No framework, no auth: everything here is
  * either public onchain data or a browser asking to be notified about an address's (public) activity.
  */
-export function startServer(getState: () => State, save: () => void, getHealth: () => Health) {
+export function startServer(getState: () => State, save: () => void, getHealth: () => Health, gasStarter?: GasStarter) {
+  const gasLimiter = new RateLimiter(config.gasStarter.perIpPerHour, 3600_000);
   const server = http.createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", config.webOrigin);
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -107,6 +110,12 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
           usdcSaved: s.usdcSaved,
           activeCircles: Object.values(state.circles).filter((c) => c.status === "active").length,
           updatedAt: state.lastTick ?? null,
+          // Operator transparency, not a user metric: ETH the executor sent new users for network fees.
+          gasStarters: {
+            sent: state.gas.total,
+            eth: formatEther(BigInt(state.gas.totalWei)),
+            last24h: sentLast24h(state.gas, Math.floor(Date.now() / 1000)),
+          },
         });
       }
       if (req.method === "GET" && url.pathname === "/push/key") {
@@ -126,6 +135,21 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
         log("api", `push subscription for ${address}`);
         return json(res, 200, { ok: true });
       }
+      if (req.method === "POST" && url.pathname === "/gas/request") {
+        // A few cents of ETH so a new user's smart wallet can pay network fees while the paymaster is off.
+        if (!gasStarter) return json(res, 404, { error: "not found" });
+        if (!gasLimiter.hit(clientIp(req), Date.now())) return json(res, 429, { status: "rate_limited" });
+        let body: Record<string, unknown> | null;
+        try {
+          body = await readJson(req);
+        } catch {
+          return json(res, 400, { status: "bad_request", error: "body must be JSON" });
+        }
+        const address = (typeof body?.address === "string" ? body.address : "").toLowerCase();
+        if (!isAddress(address)) return json(res, 400, { status: "bad_request", error: "address must be an address" });
+        const result = await gasStarter(address);
+        return json(res, 200, result);
+      }
       if (req.method === "POST" && url.pathname === "/push/unsubscribe") {
         const body = await readJson(req);
         const endpoint = String(body?.endpoint ?? "");
@@ -142,6 +166,16 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
   });
   server.listen(config.port, () => log("api", `listening on :${config.port}`));
   return server;
+}
+
+/**
+ * The caller's IP for rate limiting. Behind the host's proxy (Railway), the last X-Forwarded-For entry is the one
+ * the proxy itself saw; earlier entries are whatever the client sent, so they are not trusted.
+ */
+function clientIp(req: http.IncomingMessage): string {
+  const xff = req.headers["x-forwarded-for"];
+  const list = (Array.isArray(xff) ? xff.join(",") : (xff ?? "")).split(",").map((s) => s.trim()).filter(Boolean);
+  return list.at(-1) ?? req.socket.remoteAddress ?? "unknown";
 }
 
 function json(res: http.ServerResponse, status: number, body: unknown) {

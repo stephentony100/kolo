@@ -9,6 +9,8 @@ export type Health = {
   consecutiveFailures: number;
   lastError?: string;
   executorWei?: bigint;
+  /** Set when a gas starter was refused to protect the executor's reserve (the executor balance then); cleared on top-up. */
+  gasStarterLowReserve?: bigint;
 };
 
 export type Alert = { key: string; level: "warning" | "critical"; text: string };
@@ -41,6 +43,13 @@ export function evaluate(
       key: "low-gas",
       level: h.executorWei < o.lowGasWei / 4n ? "critical" : "warning",
       text: `Executor wallet is low on gas: ${formatEther(h.executorWei)} ETH left. Top it up or payouts and autosaves will stop.`,
+    });
+  }
+  if (h.gasStarterLowReserve !== undefined) {
+    out.push({
+      key: "gas-starter-reserve",
+      level: "warning",
+      text: `Gas starters are paused: the executor has ${formatEther(h.gasStarterLowReserve)} ETH, at its reserve. Top it up so new users can get network fee money.`,
     });
   }
   if (h.consecutiveFailures >= FAILURES_BEFORE_ALERT) {

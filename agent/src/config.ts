@@ -2,12 +2,12 @@ import fs from "node:fs";
 import type { Address, Hex } from "viem";
 import { BUILDER_CODE } from "../../shared/src/addresses.ts";
 
-/** Minimal .env loader (no dependency). Real env vars win over the file. */
+/** Minimal .env loader (no dependency). Real env vars win over the file. " # ..." starts a comment (.env.example style). */
 function loadEnvFile(path: URL) {
   if (!fs.existsSync(path)) return;
   for (const line of fs.readFileSync(path, "utf8").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/\s+#.*$/, "");
   }
 }
 loadEnvFile(new URL("../.env", import.meta.url));
@@ -31,6 +31,15 @@ function mainnet() {
   if (!fs.existsSync(p)) return undefined;
   const d = JSON.parse(fs.readFileSync(p, "utf8"));
   return { circles: d.circles as Address, vault: d.vault as Address, fromBlock: BigInt(d.fromBlock) };
+}
+
+/** A non-negative whole number from the environment. Throws on junk, so a typo can't silently lift a limit (NaN). */
+function count(name: string, fallback: number): number {
+  const v = process.env[name];
+  if (v === undefined || v === "") return fallback;
+  const n = Number(v);
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error(`${name} must be a whole number, got "${v}"`);
+  return n;
 }
 
 const l = LOCAL ? local() : undefined;
@@ -58,6 +67,20 @@ export const config = {
   alertWebhook: process.env.ALERT_WEBHOOK_URL,
   /** Warn when the executor holds less than this (wei). A payout costs roughly 0.00001-0.0001 ETH on Base. */
   lowGasWei: BigInt(process.env.LOW_GAS_WEI ?? "1000000000000000"), // 0.001 ETH
+  /**
+   * Gas starter (POST /gas/request): while the paymaster is off, the executor sends new users a few cents of ETH
+   * so their smart wallet can pay its own network fees. Set GAS_STARTER_DAILY_CAP=0 to switch it off.
+   */
+  gasStarter: {
+    amountWei: BigInt(process.env.GAS_STARTER_WEI ?? "50000000000000"), // 0.00005 ETH
+    minUsdc: BigInt(process.env.GAS_STARTER_MIN_USDC ?? "1000000"), // $1
+    thresholdWei: BigInt(process.env.GAS_STARTER_THRESHOLD_WEI ?? "10000000000000"), // 0.00001 ETH
+    cooldownS: count("GAS_STARTER_COOLDOWN_S", 7 * 86400),
+    dailyCap: count("GAS_STARTER_DAILY_CAP", 30),
+    reserveWei: BigInt(process.env.GAS_STARTER_RESERVE_WEI ?? "2000000000000000"), // 0.002 ETH
+    /** Requests per IP per hour (any outcome). */
+    perIpPerHour: count("GAS_STARTER_IP_LIMIT", 10),
+  },
   /** Quote haircut applied to Aero quotes before they become minOuts. */
   quoteHaircutBps: 10n,
   /** Aero's fee hook reverts ("IG") when swaps run on the bare gas estimate. */

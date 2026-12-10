@@ -37,6 +37,16 @@ node src/main.ts                         # mainnet, needs .env (see .env.example
 | GET | `/push/key` | VAPID public key |
 | POST | `/push/subscribe` | `{ address, subscription }` |
 | POST | `/push/unsubscribe` | `{ endpoint }` |
+| POST | `/gas/request` | `{ address }`: send a new user a few cents of ETH for network fees (see below) |
+
+## Gas starter
+Stopgap while the CDP paymaster is off: a signed-in user who holds at least `GAS_STARTER_MIN_USDC` and less than
+`GAS_STARTER_THRESHOLD_WEI` of ETH gets `GAS_STARTER_WEI` from the executor, at most once per
+`GAS_STARTER_COOLDOWN_S` per address and `GAS_STARTER_DAILY_CAP` per 24 h overall, and never if the executor would
+drop below `GAS_STARTER_RESERVE_WEI` (that raises an operator alert). `GAS_STARTER_IP_LIMIT` requests per IP per
+hour. Answers: `sent` (with `tx`), `pending`, `not_needed`, `not_eligible` (`low_usdc`, `recently_sent`),
+`unavailable` (`daily_cap`, `low_reserve`), `busy`, `failed`; 400 on a bad address, 429 when rate limited.
+`GAS_STARTER_DAILY_CAP=0` turns it off. Totals are in `/stats` under `gasStarters`.
 
 ## Executor key
 A dedicated hot wallet that only holds a little ETH for gas and has only the executor role. It can trigger

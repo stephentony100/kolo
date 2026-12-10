@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.ts";
+import { emptyGas, normalizeGas, type GasLedger } from "./gas.ts";
 
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 
@@ -65,6 +66,8 @@ export type State = {
   waiting: Record<string, { reason: string; since: number }>;
   /** Latest weekly recap per circle. */
   recaps?: Record<string, { text: string; ai: boolean; at: number }>;
+  /** Gas starters sent by the executor (cooldowns, daily cap, totals). Not tied to the contracts: kept across redeploys. */
+  gas: GasLedger;
   lastTick?: number;
 };
 
@@ -95,6 +98,7 @@ function empty(contracts: string): State {
     subscriptions: {},
     sent: {},
     waiting: {},
+    gas: emptyGas(),
   };
 }
 
@@ -102,12 +106,14 @@ export function loadState(): State {
   const contracts = `${config.circles}:${config.vault}`.toLowerCase();
   try {
     const s = JSON.parse(fs.readFileSync(FILE(), "utf8")) as Omit<State, "version"> & { version: number };
-    // New deployment: keep push subscriptions, rebuild the index.
-    if (s.contracts !== contracts) return { ...empty(contracts), subscriptions: s.subscriptions ?? {} };
-    if (s.version === 2 && Array.isArray(s.payouts) && Array.isArray(s.missed)) return s as State;
+    // Files written before the gas starter have no ledger; a missing or partial one loads as empty.
+    const gas = normalizeGas(s.gas);
+    // New deployment: keep push subscriptions and the gas starter ledger, rebuild the index.
+    if (s.contracts !== contracts) return { ...empty(contracts), subscriptions: s.subscriptions ?? {}, gas };
+    if (s.version === 2 && Array.isArray(s.payouts) && Array.isArray(s.missed)) return { ...s, gas } as State;
     // Older file, written before payouts/missed were indexed: rebuild the index from the deploy block so those lists
     // are complete. Keeps subscriptions, recaps and the sent log (so a resync never re-sends a notification).
-    return { ...empty(contracts), subscriptions: s.subscriptions ?? {}, sent: s.sent ?? {}, waiting: s.waiting ?? {}, recaps: s.recaps };
+    return { ...empty(contracts), subscriptions: s.subscriptions ?? {}, sent: s.sent ?? {}, waiting: s.waiting ?? {}, recaps: s.recaps, gas };
   } catch {
     return empty(contracts);
   }

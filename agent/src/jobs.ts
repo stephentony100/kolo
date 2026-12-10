@@ -9,13 +9,21 @@ import { usdc } from "./indexer.ts";
 import type { Outbox } from "./notify.ts";
 import type { State } from "./store.ts";
 import { log } from "./log.ts";
+import { executorLock } from "./lock.ts";
 import { writeRecap, type RecapFacts } from "./recap.ts";
 import { STOCKS } from "../../shared/src/stocks.ts";
 
 const C = { address: config.circles, abi: koloCirclesAbi } as const;
 
-/** Send with gas headroom (Aero's fee hook reverts on the bare estimate) and wait for the receipt. */
-async function send(address: Address, abi: Abi, functionName: string, args: readonly unknown[]) {
+/**
+ * Send with gas headroom (Aero's fee hook reverts on the bare estimate) and wait for the receipt. Runs under the
+ * executor lock so a gas starter sent from an HTTP request never races a keeper transaction for the nonce.
+ */
+function send(address: Address, abi: Abi, functionName: string, args: readonly unknown[]) {
+  return executorLock.run(() => sendUnlocked(address, abi, functionName, args));
+}
+
+async function sendUnlocked(address: Address, abi: Abi, functionName: string, args: readonly unknown[]) {
   const gas = await publicClient.estimateContractGas({ address, abi, functionName, args, account: executorAddress } as never);
   const hash = await walletClient.writeContract({
     address,
