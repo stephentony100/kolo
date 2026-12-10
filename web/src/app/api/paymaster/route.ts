@@ -64,5 +64,8 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify(body),
   });
   const data = await upstream.json();
+  // Operator visibility when CDP declines (e.g. a policy or billing limit); logs the reason, never the URL or the op.
+  if (!upstream.ok || data?.error)
+    console.warn(`[paymaster] ${body.method} declined: HTTP ${upstream.status} ${JSON.stringify(data?.error ?? null).slice(0, 300)}`);
   return NextResponse.json(data, { status: upstream.status, headers: cors(origin) });
 }
