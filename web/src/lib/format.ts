@@ -10,6 +10,11 @@ export function usd(raw: bigint | number | undefined, opts: { cents?: boolean } 
   });
 }
 
+/** USDC (6 dp) -> "$5" when whole, "$3.50" otherwise. For amounts people chose, like "$5 weekly". */
+export function usdAmount(raw: bigint): string {
+  return usd(raw, { cents: raw % 1_000_000n !== 0n });
+}
+
 /** 8-dp feed price -> "$149.87" */
 export function price8(raw: bigint | undefined): string {
   if (raw === undefined) return "—";

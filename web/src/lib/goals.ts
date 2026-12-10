@@ -7,11 +7,33 @@
 export const SHARE = 100_000_000n; // 1 share in UI units (8 decimals)
 export const AUTOSAVE_PERIODS_APPROVED = 8n;
 
+/** `label` is the chip; `every` follows an amount ("$5 weekly"); `lead` starts a sentence ("Every week Kolo takes…"). */
 export const AUTOSAVE_FREQUENCIES = [
-  { days: 7, label: "Every week" },
-  { days: 14, label: "Every 2 weeks" },
-  { days: 28, label: "Every 4 weeks" },
+  { days: 7, label: "Weekly", every: "weekly", lead: "Every week" },
+  { days: 14, label: "Every 2 weeks", every: "every 2 weeks", lead: "Every 2 weeks" },
+  { days: 28, label: "Monthly (every 4 weeks)", every: "every 4 weeks", lead: "Every 4 weeks" },
 ] as const;
+
+/** "weekly" / "every 2 weeks" / "every 4 weeks", for "$5 weekly". */
+export function autosaveEvery(days: number): string {
+  return AUTOSAVE_FREQUENCIES.find((f) => f.days === days)?.every ?? `every ${days} days`;
+}
+
+/** "NVDA" / "NVDA and AAPL" / "NVDA, AAPL and TSLA". */
+function joinTickers(tickers: string[]): string {
+  const t = tickers.filter(Boolean);
+  if (t.length === 0) return "your stocks";
+  return t.length === 1 ? t[0] : `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}`;
+}
+
+/**
+ * The plain-words promise under the autosave switch. `amount` is a formatted dollar figure, or undefined while the
+ * typed amount isn't valid yet.
+ */
+export function autosaveSentence(amount: string | undefined, days: number, tickers: string[]): string {
+  const lead = AUTOSAVE_FREQUENCIES.find((f) => f.days === days)?.lead ?? `Every ${days} days`;
+  return `${lead} Kolo takes ${amount ?? "the amount you choose"} of your USDC and buys ${joinTickers(tickers)}. If the market's closed or your balance is short, it waits and tells you. It never takes more than this.`;
+}
 
 export const TARGET_OPTIONS = [
   { shares: SHARE / 10n, label: "0.1" },
