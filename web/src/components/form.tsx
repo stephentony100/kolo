@@ -1,6 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { WarnIcon } from "@/components/ui";
+import { usdErrorMessage, type UsdError } from "@/lib/amounts";
 
 /** One option in a row of choices (amounts, frequencies, lock dates). `big` = an amount in large tabular figures. */
 export function Choice({
@@ -94,3 +96,126 @@ export function SwitchSection({
 /** The bordered text box used across the forms. Phone-safe: 16px+ so iOS doesn't zoom. */
 export const inputClass =
   "w-full rounded-xl border border-line bg-card px-4 py-3 text-[16px] text-ink outline-none transition-colors placeholder:text-faint focus:border-accent";
+
+/** The `selected` value that means "the custom box", not one of the presets. */
+export const CUSTOM = "custom";
+
+/**
+ * A row of preset chips plus a "Custom" chip that reveals a typed amount. Presets are identified by the same decimal
+ * string a person would type ("5", "0.25"), so a preset and a typed value go through the same parser.
+ */
+export function PresetsOrCustom({
+  label,
+  presets,
+  big,
+  selected,
+  onSelect,
+  text,
+  onText,
+  inputLabel,
+  prefix,
+  placeholder,
+  error,
+  note,
+}: {
+  /** Names the chip group for screen readers ("Amount to add now"). */
+  label: string;
+  presets: { value: string; label: ReactNode }[];
+  big?: boolean;
+  /** A preset's value, or CUSTOM. */
+  selected: string;
+  onSelect: (value: string) => void;
+  text: string;
+  onText: (text: string) => void;
+  /** The visible label above the box ("Custom amount"). */
+  inputLabel: string;
+  /** "$" for dollar fields. */
+  prefix?: string;
+  placeholder?: string;
+  /** Why the typed value can't be used. */
+  error?: ReactNode;
+  /** A helper line under the box while there's no error. */
+  note?: ReactNode;
+}) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const custom = selected === CUSTOM;
+  return (
+    <div>
+      <div role="group" aria-label={label} className="flex gap-2">
+        {presets.map((p) => (
+          <Choice key={p.value} big={big} on={selected === p.value} onClick={() => onSelect(p.value)}>
+            {p.label}
+          </Choice>
+        ))}
+        <Choice
+          on={custom}
+          onClick={() => {
+            onSelect(CUSTOM);
+            requestAnimationFrame(() => input.current?.focus());
+          }}
+        >
+          Custom
+        </Choice>
+      </div>
+      {custom && (
+        <div className="mt-3">
+          <label htmlFor={`${id}-input`} className="block text-[13px] font-medium text-muted">
+            {inputLabel}
+          </label>
+          <div className="relative mt-1.5">
+            {prefix && (
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[16px] font-semibold text-muted">
+                {prefix}
+              </span>
+            )}
+            <input
+              ref={input}
+              id={`${id}-input`}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              spellCheck={false}
+              value={text}
+              placeholder={placeholder}
+              onChange={(e) => onText(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={`${id}-msg`}
+              className={`w-full rounded-xl border bg-card py-3 pr-4 text-[16px] font-semibold text-ink tabular outline-none transition-colors placeholder:font-normal placeholder:text-faint focus:border-accent ${
+                prefix ? "pl-8" : "pl-4"
+              } ${error ? "border-adire-300" : "border-line"}`}
+            />
+          </div>
+          <div id={`${id}-msg`} aria-live="polite">
+            {error ? (
+              <p className="mt-2 flex items-start gap-2 text-[14px] text-ink">
+                <WarnIcon />
+                <span className="min-w-0 flex-1">{error}</span>
+              </p>
+            ) : note ? (
+              <p className="mt-2 text-[14px] text-muted">{note}</p>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The line under a dollar box for a failed `checkUsd`. Nothing while the box is empty; a balance problem links to Add USDC. */
+export function usdError(
+  check: { ok: true } | { ok: false; error: UsdError } | undefined,
+  ctx: { balance?: bigint; perCap?: bigint; room?: bigint },
+): ReactNode {
+  if (!check || check.ok || check.error === "empty") return undefined;
+  if (check.error === "balance")
+    return (
+      <>
+        {usdErrorMessage("balance", ctx)}{" "}
+        <a href="/deposit" className="font-semibold underline">
+          Add USDC
+        </a>
+      </>
+    );
+  return usdErrorMessage(check.error, ctx);
+}

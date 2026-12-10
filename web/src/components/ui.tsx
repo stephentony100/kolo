@@ -126,7 +126,7 @@ export function Notice({
   );
 }
 
-function WarnIcon() {
+export function WarnIcon() {
   return (
     <svg viewBox="0 0 20 20" className="mt-[3px] size-4 shrink-0 text-accent" fill="none" aria-hidden>
       <path d="M10 3.2 17.4 16H2.6L10 3.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
