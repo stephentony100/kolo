@@ -7,17 +7,20 @@ import { decodeEventLog, encodeFunctionData } from "viem";
 import { koloVaultAbi } from "@kolo/shared";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { ActionBar, Button, ButtonLink, Eyebrow, ListPanel, Notice, Panel, Row, StockMark } from "@/components/ui";
-import { Choice, FormSection, SwitchSection } from "@/components/form";
+import { CUSTOM, Choice, FormSection, PresetsOrCustom, SwitchSection, usdError } from "@/components/form";
 import { LockIcon } from "@/components/shell/icons";
 import { StockPicker, equalWeights } from "@/components/StockPicker";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS } from "@/lib/chain";
 import { approveExact, type KoloCall } from "@/lib/calls";
-import { day, usd } from "@/lib/format";
+import { day, usd, usdAmount } from "@/lib/format";
+import { checkUsd, parseShares, sharesErrorMessage } from "@/lib/amounts";
 import {
   AUTOSAVE_FREQUENCIES,
   TARGET_OPTIONS,
   autosaveBudget,
+  autosaveEvery,
+  autosaveSentence,
   capRoom,
   costOfShares,
   goalTitle,
@@ -28,8 +31,9 @@ import { useChainNow, useStocks, useUsdcBalance } from "@/hooks/useKolo";
 import { useDepositQuote, useVaultAllowance, useVaultLimits } from "@/hooks/useGoals";
 import { useKoloAction } from "@/hooks/useKoloAction";
 
-const AMOUNTS = [2, 5, 10];
-const toRaw = (usdAmount: number) => BigInt(Math.round(usdAmount * 1e6));
+const AMOUNTS = [2, 5, 10].map((a) => ({ value: String(a), label: `$${a}` }));
+const LATER = "0";
+const TARGETS = TARGET_OPTIONS.map((o) => ({ value: o.label, label: o.label }));
 
 export default function NewGoalPage() {
   const auth = useKoloAuth();
@@ -44,10 +48,14 @@ export default function NewGoalPage() {
 
   const [picked, setPicked] = useState<number[]>([9]); // NVDA
   const [useTarget, setUseTarget] = useState(true);
-  const [target, setTarget] = useState<bigint>(TARGET_OPTIONS[1].shares);
-  const [first, setFirst] = useState(5);
+  // Each amount is a preset's value ("5", "0.25") or CUSTOM, plus the text typed into the custom box.
+  const [targetSel, setTargetSel] = useState<string>(TARGET_OPTIONS[1].label);
+  const [targetText, setTargetText] = useState("");
+  const [firstSel, setFirstSel] = useState("5");
+  const [firstText, setFirstText] = useState("");
   const [useAutosave, setUseAutosave] = useState(true);
-  const [autoAmount, setAutoAmount] = useState(5);
+  const [autoSel, setAutoSel] = useState("5");
+  const [autoText, setAutoText] = useState("");
   const [freq, setFreq] = useState<number>(7);
   const [useLock, setUseLock] = useState(false);
   const presets = lockPresets(now);
@@ -60,19 +68,31 @@ export default function NewGoalPage() {
   const tickers = picked.map((i) => quotes[i]?.ticker ?? "");
 
   const perCap = limits.perCap ?? 50_000_000n;
-  const firstRaw = toRaw(first);
-  const autoRaw = useAutosave ? toRaw(autoAmount) : 0n;
+
+  // A share target is stored in units of the first stock only, so it's offered for one-stock goals only.
+  const targetOn = useTarget && picked.length === 1;
+  const targetParsed = parseShares(targetSel === CUSTOM ? targetText : targetSel);
+  const target = targetOn && targetParsed.ok ? targetParsed.raw : 0n;
+  const targetCost = target > 0n && lead?.price ? costOfShares(target, lead.price, lead.multiplier) : undefined;
+
+  // Presets and typed amounts go through the same parser. A new goal holds nothing yet, so its room is the whole cap.
+  const firstCheck =
+    firstSel === LATER ? undefined : checkUsd(firstSel === CUSTOM ? firstText : firstSel, firstSel === CUSTOM ? { balance, cap: perCap } : {});
+  const firstRaw = firstCheck?.ok ? firstCheck.raw : 0n;
+  const autoCheck = checkUsd(autoSel === CUSTOM ? autoText : autoSel, autoSel === CUSTOM ? { cap: perCap } : {});
+  const autoRaw = useAutosave && autoCheck.ok ? autoCheck.raw : 0n;
   const autoBudget = useAutosave ? autosaveBudget(autoRaw, capRoom(perCap, firstRaw)) : 0n;
-  const targetCost = useTarget && lead?.price ? costOfShares(target, lead.price, lead.multiplier) : undefined;
 
   // A first deposit buys right away, so it needs live prices; otherwise the goal is created empty.
   const quote = useDepositQuote(firstRaw > 0n ? basket : undefined, firstRaw);
   const canBuyNow = firstRaw === 0n || quote.data?.ok === true;
   const unlock = useLock ? presets[lockIdx].unlock : 0;
 
-  const valid = picked.length > 0 && firstRaw <= perCap && (firstRaw > 0n || useAutosave || useTarget);
+  const amountsOk = (firstCheck === undefined || firstCheck.ok) && (!useAutosave || autoCheck.ok) && (!targetOn || targetParsed.ok);
+  const valid = picked.length > 0 && amountsOk && firstRaw <= perCap && (firstRaw > 0n || useAutosave || targetOn);
   const needs = (canBuyNow ? firstRaw : 0n) + autoBudget;
-  const short = balance !== undefined && canBuyNow && firstRaw > balance;
+  // A typed amount says this under its own box.
+  const short = balance !== undefined && canBuyNow && firstSel !== CUSTOM && firstRaw > balance;
 
   async function create() {
     if (!client) return;
@@ -85,7 +105,7 @@ export default function NewGoalPage() {
         data: encodeFunctionData({
           abi: koloVaultAbi,
           functionName: "createGoal",
-          args: [picked, weights, useTarget ? target : 0n, unlock],
+          args: [picked, weights, target, unlock],
         }),
       },
     ];
@@ -136,7 +156,7 @@ export default function NewGoalPage() {
       </AppShell>
     );
 
-  const freqLabel = AUTOSAVE_FREQUENCIES.find((f) => f.days === freq)?.label.toLowerCase();
+  const freqLabel = autosaveEvery(freq);
   // For the preview only: when the first autosave runs (the same rule `create` passes to setAutosave).
   const firstAutosave = canBuyNow && firstRaw > 0n ? now + freq * 86400 : now;
   const autosaveDates = [0, 1, 2].map((k) => firstAutosave + k * freq * 86400);
@@ -154,9 +174,9 @@ export default function NewGoalPage() {
               <StockMark key={`${t}-${i}`} ticker={t} size={30} />
             ))}
           </span>
-          <p className="min-w-0 text-[17px] leading-snug font-semibold tracking-[-0.02em]">{goalTitle(tickers, useTarget ? target : 0n)}</p>
+          <p className="min-w-0 text-[17px] leading-snug font-semibold tracking-[-0.02em]">{goalTitle(tickers, target)}</p>
         </div>
-        {withRows && useTarget && targetCost !== undefined && (
+        {withRows && targetCost !== undefined && (
           <div className="mt-5">
             <p className="text-[13px] text-muted">Target costs about</p>
             <p className="mt-0.5 text-[34px] leading-none font-semibold tracking-[-0.05em] tabular">{usd(targetCost)}</p>
@@ -167,7 +187,7 @@ export default function NewGoalPage() {
       {(withRows || useAutosave) && (
         <div className="divide-y divide-line2 px-5 py-1.5">
           {withRows && <Row label="Adding now" value={canBuyNow && firstRaw > 0n ? usd(firstRaw) : "Nothing yet"} />}
-          {withRows && <Row label="Autosave" value={useAutosave ? `${usd(autoRaw)} ${freqLabel}` : "Off"} />}
+          {withRows && <Row label="Autosave" value={useAutosave ? `${usdAmount(autoRaw)} ${freqLabel}` : "Off"} />}
           {useAutosave && (
             <div className="py-3">
               <p className="text-[13px] text-muted">Next autosaves</p>
@@ -213,18 +233,18 @@ export default function NewGoalPage() {
       >
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
           <div className="flex min-w-0 flex-col gap-4">
-            <ListPanel title={goalTitle(tickers, useTarget ? target : 0n)}>
+            <ListPanel title={goalTitle(tickers, target)}>
               <div className="px-5 py-2">
                 <Row label="Buys" value={basket.map((b) => `${b.weightBps / 100}% ${quotes[b.stockIdx]?.ticker}`).join(" / ")} />
-                {useTarget && targetCost !== undefined && <Row label="Target costs about" value={usd(targetCost)} />}
+                {targetCost !== undefined && <Row label="Target costs about" value={usd(targetCost)} />}
                 <Row label="Adding now" value={canBuyNow && firstRaw > 0n ? usd(firstRaw) : "Nothing yet"} />
-                <Row label="Autosave" value={useAutosave ? `${usd(autoRaw)} ${freqLabel}` : "Off"} />
+                <Row label="Autosave" value={useAutosave ? `${usdAmount(autoRaw)} ${freqLabel}` : "Off"} />
                 <Row label="Locked" value={useLock ? `Until ${day(unlock)}` : "No, withdraw any time"} />
               </div>
             </ListPanel>
             {useAutosave && (
               <Notice>
-                Autosave can take at most {usd(autoRaw)} {freqLabel}, and you approve {usd(autoBudget)} in total for it. Pause or
+                Autosave can take at most {usdAmount(autoRaw)} {freqLabel}, and you approve {usd(autoBudget)} in total for it. Pause or
                 turn it off any time.
               </Notice>
             )}
@@ -263,39 +283,61 @@ export default function NewGoalPage() {
             <StockPicker quotes={quotes} now={now} picked={picked} onChange={setPicked} />
           </FormSection>
 
-          <SwitchSection
-            on={useTarget}
-            onChange={setUseTarget}
-            title={`Aim for a number of ${lead?.ticker ?? ""} shares`}
-            hint="Shows your progress toward it. You can keep saving past it."
-          >
-            {lead && (
-              <>
-                <div className="flex gap-2">
-                  {TARGET_OPTIONS.map((o) => (
-                    <Choice key={o.label} big on={target === o.shares} onClick={() => setTarget(o.shares)}>
-                      {o.label}
-                    </Choice>
-                  ))}
-                </div>
-                {targetCost !== undefined && (
-                  <p className="mt-3 text-[15px] text-muted">
-                    {goalTitle([lead.ticker], target)} costs about <b className="font-semibold text-ink tabular">{usd(targetCost)}</b> at today&apos;s price.
-                    {targetCost > perCap && ` During the beta a goal holds up to ${usd(perCap, { cents: false })}, so pick a smaller target for now.`}
-                  </p>
-                )}
-              </>
-            )}
-          </SwitchSection>
+          {picked.length > 1 ? (
+            <FormSection
+              title="Aim for a number of shares"
+              hint="Targets work for goals with one stock. With a mix, you'll see what it's worth against what you've put in."
+            />
+          ) : (
+            <SwitchSection
+              on={useTarget}
+              onChange={setUseTarget}
+              title={`Aim for a number of ${lead?.ticker ?? ""} shares`}
+              hint="Shows your progress toward it. You can keep saving past it."
+            >
+              {lead && (
+                <>
+                  <PresetsOrCustom
+                    label={`Target in ${lead.ticker} shares`}
+                    presets={TARGETS}
+                    big
+                    selected={targetSel}
+                    onSelect={setTargetSel}
+                    text={targetText}
+                    onText={setTargetText}
+                    inputLabel={`Number of ${lead.ticker} shares`}
+                    placeholder="0.05"
+                    error={
+                      targetSel === CUSTOM && !targetParsed.ok && targetParsed.error !== "empty" ? sharesErrorMessage(targetParsed.error) : undefined
+                    }
+                  />
+                  {targetCost !== undefined && (
+                    <p className="mt-3 text-[15px] text-muted">
+                      {goalTitle([lead.ticker], target)} costs about <b className="font-semibold text-ink tabular">{usd(targetCost)}</b> at today&apos;s
+                      price.
+                      {targetCost > perCap &&
+                        ` The beta limit is ${usd(perCap, { cents: false })} per goal, so you can't reach this target during the beta. You can still set it.`}
+                    </p>
+                  )}
+                </>
+              )}
+            </SwitchSection>
+          )}
 
           <FormSection title="Add now">
-            <div className="flex gap-2">
-              {[0, ...AMOUNTS].map((a) => (
-                <Choice key={a} big on={first === a} onClick={() => setFirst(a)}>
-                  {a === 0 ? "Later" : `$${a}`}
-                </Choice>
-              ))}
-            </div>
+            <PresetsOrCustom
+              label="Amount to add now"
+              presets={[{ value: LATER, label: "Later" }, ...AMOUNTS]}
+              big
+              selected={firstSel}
+              onSelect={setFirstSel}
+              text={firstText}
+              onText={setFirstText}
+              inputLabel="Amount to add now"
+              prefix="$"
+              placeholder="0.00"
+              error={firstSel === CUSTOM ? usdError(firstCheck, { balance, perCap, room: perCap }) : undefined}
+            />
             {firstRaw > 0n && quote.data && !quote.data.ok && (
               <div className="mt-3">
                 <Notice tone="warn">
@@ -314,20 +356,27 @@ export default function NewGoalPage() {
           </FormSection>
 
           <SwitchSection on={useAutosave} onChange={setUseAutosave} title="Autosave" hint="Kolo buys for you on a schedule, from your USDC.">
-            <div className="flex gap-2">
-              {AMOUNTS.map((a) => (
-                <Choice key={a} big on={autoAmount === a} onClick={() => setAutoAmount(a)}>
-                  ${a}
-                </Choice>
-              ))}
-            </div>
-            <div className="mt-2 flex gap-2">
+            <PresetsOrCustom
+              label="Autosave amount"
+              presets={AMOUNTS}
+              big
+              selected={autoSel}
+              onSelect={setAutoSel}
+              text={autoText}
+              onText={setAutoText}
+              inputLabel="Amount each time"
+              prefix="$"
+              placeholder="0.00"
+              error={autoSel === CUSTOM ? usdError(autoCheck, { perCap }) : undefined}
+            />
+            <div role="group" aria-label="How often" className="mt-2 flex gap-2">
               {AUTOSAVE_FREQUENCIES.map((f) => (
                 <Choice key={f.days} on={freq === f.days} onClick={() => setFreq(f.days)}>
                   {f.label}
                 </Choice>
               ))}
             </div>
+            <p className="mt-3 text-[14px] text-muted">{autosaveSentence(autoCheck.ok ? usdAmount(autoCheck.raw) : undefined, freq, tickers)}</p>
           </SwitchSection>
 
           <SwitchSection on={useLock} onChange={setUseLock} title="Lock it away" hint="Stops you dipping in early. You can't withdraw before the date.">
