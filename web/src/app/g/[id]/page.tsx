@@ -7,15 +7,18 @@ import { encodeFunctionData } from "viem";
 import { koloVaultAbi } from "@kolo/shared";
 import { AppShell } from "@/components/AppShell";
 import { Button, Chip, ListPanel, Notice, Panel, Row, StockMark } from "@/components/ui";
-import { Choice } from "@/components/form";
+import { CUSTOM, Choice, PresetsOrCustom, usdError } from "@/components/form";
 import { LockIcon } from "@/components/shell/icons";
 import { useKoloAuth } from "@/lib/auth";
 import { CONTRACTS, GAS_SPONSORED } from "@/lib/chain";
 import { approveExact, type KoloCall } from "@/lib/calls";
-import { day, dayTime, relative, shares, usd, valueUsdc } from "@/lib/format";
+import { day, dayTime, relative, shares, usd, usdAmount, valueUsdc } from "@/lib/format";
+import { checkUsd } from "@/lib/amounts";
 import {
   AUTOSAVE_FREQUENCIES,
   autosaveBudget,
+  autosaveEvery,
+  autosaveSentence,
   autosavesCovered,
   capRoom,
   goalTitle,
@@ -26,8 +29,7 @@ import { useChainNow, useStocks, useUsdcBalance, useWaitingReason, type StockQuo
 import { useDepositQuote, useGoal, useVaultAllowance, useVaultLimits, type GoalView } from "@/hooks/useGoals";
 import { useKoloAction } from "@/hooks/useKoloAction";
 
-const AMOUNTS = [2, 5, 10];
-const toRaw = (usdAmount: number) => BigInt(Math.round(usdAmount * 1e6));
+const AMOUNTS = [2, 5, 10].map((a) => ({ value: String(a), label: `$${a}` }));
 const vaultCall = (functionName: string, args: readonly unknown[]): KoloCall => ({
   to: CONTRACTS.vault,
   data: encodeFunctionData({ abi: koloVaultAbi, functionName, args } as never),
@@ -162,7 +164,7 @@ export default function GoalPage({ params }: { params: Promise<{ id: string }> }
             </Panel>
           ) : isOwner ? (
             <div className="max-xl:order-4">
-              <AutosavePanel goal={goal} now={now} />
+              <AutosavePanel goal={goal} now={now} tickers={tickers} />
             </div>
           ) : null}
         </div>
@@ -220,12 +222,17 @@ function AddMoney({ goal }: { goal: GoalView }) {
   const { data: balance } = useUsdcBalance(auth.address);
   const { data: allowance } = useVaultAllowance(auth.address);
   const limits = useVaultLimits();
-  const [amount, setAmount] = useState(5);
-  const amt = toRaw(amount);
-  const quote = useDepositQuote(goal.basket, amt);
+  const [sel, setSel] = useState("5");
+  const [text, setText] = useState("");
+  const custom = sel === CUSTOM;
   const room = limits.perCap !== undefined ? capRoom(limits.perCap, goal.usdcIn) : undefined;
-  const overCap = room !== undefined && amt > room;
-  const short = balance !== undefined && amt > balance;
+  // Presets and typed amounts go through the same parser; a typed one is also checked against balance and room.
+  const check = checkUsd(custom ? text : sel, custom ? { balance, cap: room } : {});
+  const amt = check.ok ? check.raw : 0n;
+  const quote = useDepositQuote(goal.basket, amt);
+  // A typed amount says these under its own box.
+  const overCap = !custom && room !== undefined && amt > room;
+  const short = !custom && balance !== undefined && amt > balance;
 
   async function add() {
     if (!quote.data?.ok) return;
@@ -242,12 +249,20 @@ function AddMoney({ goal }: { goal: GoalView }) {
         <h2 className="text-[16px] font-semibold tracking-[-0.015em]">Add money</h2>
         {balance !== undefined && <span className="text-[13px] text-faint tabular">{usd(balance)} USDC</span>}
       </div>
-      <div className="mt-3 flex gap-2">
-        {AMOUNTS.map((a) => (
-          <Choice key={a} big on={amount === a} onClick={() => setAmount(a)}>
-            ${a}
-          </Choice>
-        ))}
+      <div className="mt-3">
+        <PresetsOrCustom
+          label="Amount to add"
+          presets={AMOUNTS}
+          big
+          selected={sel}
+          onSelect={setSel}
+          text={text}
+          onText={setText}
+          inputLabel="Amount to add"
+          prefix="$"
+          placeholder="0.00"
+          error={custom ? usdError(check, { balance, perCap: limits.perCap, room }) : undefined}
+        />
       </div>
       <div className="mt-3 space-y-2">
         {quote.data && !quote.data.ok && (
@@ -267,8 +282,8 @@ function AddMoney({ goal }: { goal: GoalView }) {
         )}
         {action.state === "done" && <Notice>Added. Your shares are in the goal.</Notice>}
         {action.error && <Notice tone="error">{action.error}</Notice>}
-        <Button onClick={add} busy={action.busy || quote.isFetching && !quote.data} disabled={!quote.data?.ok || overCap || short}>
-          Buy {usd(amt)} of stock
+        <Button onClick={add} busy={action.busy || quote.isFetching && !quote.data} disabled={!check.ok || !quote.data?.ok || overCap || short}>
+          {amt > 0n ? `Buy ${usd(amt)} of stock` : "Buy stock"}
         </Button>
         <p className="text-center text-[12px] text-faint">{GAS_SPONSORED ? "No gas fees. " : ""}One Face ID confirmation.</p>
       </div>
@@ -276,23 +291,25 @@ function AddMoney({ goal }: { goal: GoalView }) {
   );
 }
 
-function AutosavePanel({ goal, now }: { goal: GoalView; now: number }) {
+function AutosavePanel({ goal, now, tickers }: { goal: GoalView; now: number; tickers: string[] }) {
   const auth = useKoloAuth();
   const action = useKoloAction();
   const { data: allowance } = useVaultAllowance(auth.address);
   const limits = useVaultLimits();
   const { data: waiting } = useWaitingReason(goal.autosave.active ? `goal:${goal.id}:autosave` : undefined);
   const [editing, setEditing] = useState(false);
-  const [amount, setAmount] = useState(5);
+  const [sel, setSel] = useState("5");
+  const [text, setText] = useState("");
   const [freq, setFreq] = useState<number>(7);
+  const check = checkUsd(sel === CUSTOM ? text : sel, sel === CUSTOM ? { cap: limits.perCap } : {});
   const a = goal.autosave;
   const has = a.amount > 0n;
   const covered = autosavesCovered(allowance ?? 0n, a.amount);
   const room = limits.perCap !== undefined ? capRoom(limits.perCap, goal.usdcIn) : 0n;
-  const freqLabel = (days: number) => AUTOSAVE_FREQUENCIES.find((f) => f.days === days)?.label.toLowerCase() ?? `every ${days} days`;
 
   async function save() {
-    const amt = toRaw(amount);
+    if (!check.ok) return;
+    const amt = check.raw;
     await action.run([
       approveExact(CONTRACTS.usdc, CONTRACTS.vault, raisedAllowance(allowance ?? 0n, autosaveBudget(amt, room))),
       vaultCall("setAutosave", [goal.id, amt, freq * 86400, now]),
@@ -307,16 +324,21 @@ function AutosavePanel({ goal, now }: { goal: GoalView; now: number }) {
     return (
       <ListPanel title={has ? "Change autosave" : "Autosave"}>
         <div className="p-5">
-          <p className="text-[15px] text-muted">Kolo buys for you on a schedule, from your USDC. Pause any time.</p>
-          <div className="mt-4 grid gap-2">
-            <div className="flex gap-2">
-              {AMOUNTS.map((v) => (
-                <Choice key={v} big on={amount === v} onClick={() => setAmount(v)}>
-                  ${v}
-                </Choice>
-              ))}
-            </div>
-            <div className="flex gap-2">
+          <div className="grid gap-2">
+            <PresetsOrCustom
+              label="Autosave amount"
+              presets={AMOUNTS}
+              big
+              selected={sel}
+              onSelect={setSel}
+              text={text}
+              onText={setText}
+              inputLabel="Amount each time"
+              prefix="$"
+              placeholder="0.00"
+              error={sel === CUSTOM ? usdError(check, { perCap: limits.perCap }) : undefined}
+            />
+            <div role="group" aria-label="How often" className="flex gap-2">
               {AUTOSAVE_FREQUENCIES.map((f) => (
                 <Choice key={f.days} on={freq === f.days} onClick={() => setFreq(f.days)}>
                   {f.label}
@@ -324,12 +346,13 @@ function AutosavePanel({ goal, now }: { goal: GoalView; now: number }) {
               ))}
             </div>
           </div>
+          <p className="mt-3 text-[14px] text-muted">{autosaveSentence(check.ok ? usdAmount(check.raw) : undefined, freq, tickers)} Pause any time.</p>
           <div className="mt-4 space-y-2">
             {room === 0n && <Notice>This goal has reached the beta limit, so there&apos;s nothing left for autosave to add.</Notice>}
             {action.error && <Notice tone="error">{action.error}</Notice>}
             <div className="flex flex-col items-center gap-1 md:flex-row-reverse md:justify-start md:gap-3">
-              <Button onClick={save} busy={action.busy} disabled={room === 0n} className="md:!w-auto">
-                {has ? "Save changes" : `Autosave $${amount} ${freqLabel(freq)}`}
+              <Button onClick={save} busy={action.busy} disabled={room === 0n || !check.ok} className="md:!w-auto">
+                {has ? "Save changes" : check.ok ? `Autosave ${usdAmount(check.raw)} ${autosaveEvery(freq)}` : "Turn on autosave"}
               </Button>
               {editing && (
                 <Button variant="quiet" onClick={() => setEditing(false)}>
@@ -346,7 +369,7 @@ function AutosavePanel({ goal, now }: { goal: GoalView; now: number }) {
     <ListPanel title="Autosave" aside={<Chip tone={a.active ? "accent" : "neutral"}>{a.active ? "On" : "Paused"}</Chip>}>
       <div className="p-5">
         <p className="text-[24px] leading-none font-semibold tracking-[-0.04em] tabular">
-          {usd(a.amount)} <span className="text-[15px] font-normal tracking-normal text-muted">{freqLabel(a.period / 86400)}</span>
+          {usdAmount(a.amount)} <span className="text-[15px] font-normal tracking-normal text-muted">{autosaveEvery(a.period / 86400)}</span>
         </p>
         <div className="mt-3 divide-y divide-line2">
           {a.active && (
