@@ -82,6 +82,8 @@ function Home() {
     0n,
   );
   const stockValue = positions.reduce((s, p) => s + p.value, 0n) + goalValue;
+  // Headline is everything the person has in Kolo: stocks plus USDC waiting to be saved.
+  const balanceLoaded = loaded && goalsLoaded && !pricesLoading && usdc !== undefined;
   const hasCircles = Boolean(circleIds && circleIds.length > 0);
   const today = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date(now * 1000));
 
@@ -148,7 +150,7 @@ function Home() {
       <SkyCard className="min-h-[196px]">
         <div className="px-6 pt-5 pb-8">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-white/80">Saved in stocks</p>
+            <p className="text-white/80">Your balance</p>
             <Link
               href="/deposit"
               className="rounded-[9px] border border-white/20 bg-white/15 px-3 py-1.5 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
@@ -156,11 +158,12 @@ function Home() {
               + Add money
             </Link>
           </div>
-          <p className="mt-1.5 text-[46px] leading-none font-semibold tracking-[-0.055em] tabular sm:text-[52px]" aria-busy={!loaded || !goalsLoaded || pricesLoading}>
-            {loaded && goalsLoaded && !pricesLoading ? usd(stockValue) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-white/20 align-middle" />}
+          <p className="mt-1.5 text-[46px] leading-none font-semibold tracking-[-0.055em] tabular sm:text-[52px]" aria-busy={!balanceLoaded}>
+            {balanceLoaded ? usd(stockValue + usdc!) : <span className="inline-block h-11 w-40 animate-pulse rounded-xl bg-white/20 align-middle" />}
           </p>
           <p className="mt-3 text-[15px] text-white/85">
-            Plus <span className="font-semibold text-white tabular">{usd(usdc)}</span> USDC ready to save
+            <span className="font-semibold text-white tabular">{balanceLoaded ? usd(stockValue) : "—"}</span> in stocks ·{" "}
+            <span className="font-semibold text-white tabular">{usd(usdc)}</span> USDC ready to save
           </p>
         </div>
       </SkyCard>

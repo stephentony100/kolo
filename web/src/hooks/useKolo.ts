@@ -21,7 +21,8 @@ export function useUsdcBalance(address?: Address) {
     abi: erc20Abi,
     functionName: "balanceOf",
     args: address ? [address] : undefined,
-    query: { enabled: Boolean(address), refetchInterval: 4_000 },
+    // Keeps polling in a background tab, so USDC sent from an exchange tab is already showing on return.
+    query: { enabled: Boolean(address), refetchInterval: 4_000, refetchIntervalInBackground: true },
   });
 }
 
