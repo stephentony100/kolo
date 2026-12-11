@@ -1,5 +1,11 @@
 // Gas starter: while the paymaster is off, the executor sends a new user a few cents of ETH so their smart wallet
 // can pay its own network fees. Everything here is pure (test/gas.test.ts); the onchain part is in starter.ts.
+import { BaseError, ExecutionRevertedError } from "viem";
+
+/** True only when the node says the call itself reverted. RPC trouble (a timeout, a 429) is not the recipient refusing. */
+export function isRevert(err: unknown): boolean {
+  return err instanceof BaseError && Boolean(err.walk((e) => e instanceof ExecutionRevertedError));
+}
 
 export type GasRules = {
   /** ETH sent per starter (wei). */

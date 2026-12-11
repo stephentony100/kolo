@@ -4,7 +4,7 @@ import { erc20Abi, formatEther, keccak256, type Address, type Hex } from "viem";
 import { BASE_MAINNET } from "../../shared/src/addresses.ts";
 import { config } from "./config.ts";
 import { dataSuffix, executorAddress, publicClient, walletClient } from "./chain.ts";
-import { decideGasStarter, forgetGasStarter, lastSentAt, recordGasStarter, sentLast24h, type GasDecision, type GasRules } from "./gas.ts";
+import { decideGasStarter, forgetGasStarter, isRevert, lastSentAt, recordGasStarter, sentLast24h, type GasDecision, type GasRules } from "./gas.ts";
 import { executorLock } from "./lock.ts";
 import type { State } from "./store.ts";
 import { log } from "./log.ts";
@@ -54,9 +54,16 @@ export function createGasStarter(opts: {
     let gas: bigint | null;
     try {
       gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei, data });
-    } catch {
+    } catch (e) {
+      // Only a revert means the recipient refuses; anything else (RPC hiccup) fails the request so the user can retry.
+      if (!isRevert(e)) throw e;
       data = undefined;
-      gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei }).catch(() => null);
+      gas = await publicClient
+        .estimateGas({ account: executorAddress, to: address, value: rules.amountWei })
+        .catch((e2) => {
+          if (isRevert(e2)) return null;
+          throw e2;
+        });
     }
     const [executorWei, fees] = await Promise.all([
       publicClient.getBalance({ address: executorAddress, blockTag: "pending" }),
