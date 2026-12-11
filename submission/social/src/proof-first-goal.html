@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo first mainnet goal</title>
+<link rel="stylesheet" href="kolo.css">
+<script src="logos.js"></script>
+<style>
+  body { width: 1600px; height: 900px; }
+  .c { position: relative; width: 1600px; height: 900px; overflow: hidden; color: #fff;
+    background: url("assets/dark.jpg") -160px -150px / 1920px auto no-repeat, #0b1240; }
+  .scrim { position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgb(3 5 26 / 0.55) 0%, rgb(3 5 26 / 0.25) 45%, rgb(3 5 26 / 0.15) 70%, rgb(3 5 26 / 0.7) 100%),
+      linear-gradient(90deg, rgb(3 5 26 / 0.55) 0%, transparent 60%); }
+  .left { position: absolute; left: 110px; top: 78px; }
+  .wordmark { font-size: 40px; color: #fff; }
+  .wordmark i { background: var(--gold-hi); }
+  .kicker { margin-top: 64px; font-size: 40px; font-weight: 500; letter-spacing: -0.03em; color: rgb(255 255 255 / 0.9); }
+  .big { margin-top: 18px; display: flex; align-items: center; gap: 30px; font-size: 140px; font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .big .arrow { font-weight: 400; color: rgb(255 255 255 / 0.55); font-size: 110px; }
+  .big .got { color: var(--gold-hi); text-shadow: 0 0 60px rgb(242 177 77 / 0.35); }
+  .sub { margin-top: 30px; display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; color: rgb(255 255 255 / 0.88); }
+  .sub .mark { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2); }
+
+  .rcpt { position: absolute; left: 110px; right: 110px; top: 560px; border-radius: 24px; padding: 24px 30px 22px;
+    background: rgb(13 18 48 / 0.74); border: 1px solid rgb(255 255 255 / 0.14); backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7); }
+  .rcpt h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+  .ok { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #3fcf8e; }
+  .ok svg { width: 15px; height: 15px; }
+  .rows { margin-top: 16px; display: grid; grid-template-columns: 1.15fr 0.75fr 1.15fr 1.45fr; gap: 30px; }
+  .rows div { padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 0.12); }
+  .rows dt { font-size: 15px; color: #9aa0bf; }
+  .rows dd { margin-top: 4px; font-size: 19px; font-weight: 500; letter-spacing: -0.01em; }
+  .rows dd.mono { font-size: 18px; letter-spacing: 0; }
+  .foot { position: absolute; left: 110px; right: 110px; bottom: 46px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 15px; color: rgb(255 255 255 / 0.72); }
+  .foot .url { font-size: 24px; font-weight: 600; color: #fff; letter-spacing: -0.02em; }
+</style>
+</head>
+<body>
+  <div class="c">
+    <div class="scrim"></div>
+    <div class="left">
+      <span class="wordmark">kolo<i></i></span>
+      <p class="kicker">First goal on mainnet</p>
+      <div class="big"><span>$1</span><span class="arrow">→</span><span class="got">0.008 NVDA</span></div>
+      <p class="sub"><span data-mark="NVDA" data-size="40"></span>Tokenized NVDA, bought on Base for a Kolo goal</p>
+    </div>
+
+    <div class="rcpt">
+      <h3><span class="ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#06261a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Verified on Basescan</h3>
+      <dl class="rows">
+        <div><dt>Transaction</dt><dd class="mono">0x35b507fe…59ffa2f1e3</dd></div>
+        <div><dt>Network</dt><dd>Base mainnet</dd></div>
+        <div><dt>KoloVault</dt><dd class="mono">0xc2bf17e3…5eF715a814</dd></div>
+        <div><dt>Price check</dt><dd>Within 1% of Coinbase's reference price</dd></div>
+      </dl>
+    </div>
+
+    <div class="foot">
+      <div>
+        <div class="url">usekolo.xyz</div>
+        <div style="margin-top:8px">Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.</div>
+      </div>
+    </div>
+    <div class="grain"></div>
+  </div>
+</body>
+</html>

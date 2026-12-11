@@ -1,0 +1,78 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=block");
+
+/* Kolo launch visuals: the app's --k-* tokens, plus the sky. Gold means money arriving, nothing else. */
+:root {
+  --ink: #0f1330;
+  --muted: #5b6180;
+  --faint: #8a8fa8;
+  --line: #e3e6ef;
+  --paper: #f6f7fb;
+  --panel: #ffffff;
+  --accent: #3442b4;
+  --accent-soft: #eef0fb;
+  --gold: #e39a2d;
+  --gold-hi: #f2b14d;
+  --gold-soft: #fdf3e1;
+  --gold-ink: #7a4f0c;
+  --paid: #12805a;
+  --paid-soft: #e4f4ec;
+  --night: #070a1c;
+  --night2: #0d1230;
+  --dawn: #232f7c;
+  --dawn2: #4152ad;
+  --lilac: #9a82c0;
+  --peach: #efc0a0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: "Geist", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--night);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  overflow: hidden;
+}
+.mono { font-family: "Geist Mono", ui-monospace, monospace; }
+.tab { font-variant-numeric: tabular-nums; }
+
+/* The wordmark: lowercase kolo, gold sun dot */
+.wordmark { display: inline-flex; align-items: baseline; font-weight: 700; letter-spacing: -0.06em; line-height: 1; }
+.wordmark i { display: inline-block; width: 0.3em; height: 0.3em; margin-left: 0.04em; border-radius: 50%; background: var(--gold); transform: translateY(0.02em); }
+
+/* The in-app sky (SkyCard), the CSS version of the hero */
+.sky-day {
+  background:
+    radial-gradient(120% 70% at 70% 100%, rgb(255 196 140 / 0.75), transparent 60%),
+    linear-gradient(180deg, #232f7c 0%, #4152ad 38%, #9a82c0 70%, #efc0a0 100%);
+}
+.sky-night {
+  background:
+    radial-gradient(90% 40% at 70% 100%, rgb(238 120 70 / 0.55), transparent 70%),
+    radial-gradient(80% 50% at 70% 100%, rgb(140 60 120 / 0.4), transparent 70%),
+    linear-gradient(180deg, #03051a 0%, #0b1240 45%, #22296a 80%, #4a3a78 100%);
+}
+.sun {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe3a8 45%, #f6b45a 75%, rgb(246 180 90 / 0) 76%);
+  box-shadow: 0 0 60px 26px rgb(255 205 140 / 0.42);
+}
+.grain {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Stock tiles (StockMark): logo glyph on its brand tile */
+.mark { display: inline-grid; place-items: center; border-radius: 22%; flex: none; }
+.mark svg { width: 62%; height: 62%; }
+
+/* Phone frame */
+.phone {
+  position: relative; border-radius: 58px; padding: 12px; background: #0b0d1e;
+  box-shadow: 0 0 0 2px #2a2f52 inset, 0 40px 80px -30px rgb(3 5 26 / 0.7), 0 18px 40px -20px rgb(3 5 26 / 0.5);
+}
+.phone .screen { position: relative; width: 100%; height: 100%; border-radius: 47px; overflow: hidden; background: var(--paper); }
+.phone .island { position: absolute; top: 12px; left: 50%; width: 112px; height: 32px; margin-left: -56px; border-radius: 20px; background: #000; z-index: 5; }
+
+.disclaimer { font-size: 15px; line-height: 1.4; letter-spacing: -0.005em; }

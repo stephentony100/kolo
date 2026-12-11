@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo avatar</title>
+<link rel="stylesheet" href="kolo.css">
+<style>
+  body { width: 400px; height: 400px; }
+  .av { position: relative; width: 400px; height: 400px; overflow: hidden;
+    background:
+      radial-gradient(70% 46% at 50% 100%, rgb(255 196 140 / 0.85), transparent 70%),
+      linear-gradient(180deg, #1c2670 0%, #3442b4 42%, #8f78bd 74%, #efc0a0 100%); }
+  /* horizon: the lagoon line the sun sits on */
+  .water { position: absolute; left: 0; right: 0; bottom: 0; height: 84px;
+    background: linear-gradient(180deg, #2a2a66 0%, #1a1d44 100%); }
+  .water::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgb(255 220 180 / 0.35); }
+  .k { position: absolute; left: 74px; top: 34px; font-size: 300px; font-weight: 700; letter-spacing: -0.06em; line-height: 1; color: #fff;
+    text-shadow: 0 6px 30px rgb(10 12 40 / 0.25); }
+  .dot { position: absolute; left: 240px; top: 238px; width: 78px; height: 78px; border-radius: 50%;
+    background: radial-gradient(circle at 46% 40%, #ffe7b0, #f2b14d 55%, #e39a2d 100%);
+    box-shadow: 0 0 40px 10px rgb(242 177 77 / 0.45); }
+</style>
+</head>
+<body>
+  <div class="av">
+    <div class="water"></div>
+    <div class="k">k</div>
+    <div class="dot"></div>
+    <div class="grain"></div>
+  </div>
+</body>
+</html>

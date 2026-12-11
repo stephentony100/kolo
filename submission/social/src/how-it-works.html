@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How Kolo works</title>
+<link rel="stylesheet" href="kolo.css">
+<link rel="stylesheet" href="illus.css">
+<script src="logos.js"></script>
+<style>
+  body { width: 1080px; height: 1350px; }
+  .s { display: none; position: relative; width: 1080px; height: 1350px; overflow: hidden; color: #fff; }
+  .s.on { display: block; }
+  .top { position: absolute; left: 84px; right: 84px; top: 76px; display: flex; justify-content: space-between; align-items: center; }
+  .top .wordmark { font-size: 40px; }
+  .step { font-size: 24px; font-weight: 500; color: rgb(255 255 255 / 0.78); font-variant-numeric: tabular-nums; }
+  .step b { color: #fff; font-weight: 600; }
+  h1 { position: absolute; left: 84px; right: 84px; top: 190px; font-size: 86px; font-weight: 600; letter-spacing: -0.05em; line-height: 0.98; }
+  .body { position: absolute; left: 84px; right: 120px; font-size: 34px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.3; color: rgb(255 255 255 / 0.9); }
+  .foot { position: absolute; left: 84px; right: 84px; bottom: 56px; font-size: 19px; line-height: 1.4; color: rgb(255 255 255 / 0.75); }
+  .illo { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+
+  /* 1: before dawn */
+  .s1 { background: radial-gradient(90% 40% at 50% 100%, rgb(154 130 192 / 0.45), transparent 70%), linear-gradient(180deg, #0e1450 0%, #1c2670 45%, #33409e 100%); }
+  .stars { position: absolute; inset: 0; opacity: 0.7; background-image:
+    radial-gradient(1.6px 1.6px at 12% 9%, #fff, transparent), radial-gradient(1.2px 1.2px at 28% 14%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 64% 7%, #fff, transparent), radial-gradient(1.2px 1.2px at 81% 12%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 92% 4%, #fff, transparent), radial-gradient(1.2px 1.2px at 46% 3%, #fff, transparent); }
+  /* 2: dawn */
+  .s2 { background: radial-gradient(100% 40% at 50% 100%, rgb(239 192 160 / 0.55), transparent 70%), linear-gradient(180deg, #1c2670 0%, #3442b4 45%, #8f78bd 100%); }
+  /* 3: sunrise, the only gold */
+  .s3 { background: radial-gradient(110% 55% at 50% 100%, rgb(255 196 140 / 0.85), transparent 65%), linear-gradient(180deg, #232f7c 0%, #4152ad 34%, #9a82c0 64%, #efc0a0 100%); }
+  .s3 .sun { position: absolute; left: 50%; top: 520px; width: 240px; height: 240px; margin-left: -120px; }
+  .order { position: absolute; left: 140px; right: 140px; top: 1080px; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .order div { position: relative; text-align: center; }
+  .order div:not(:last-child)::after { content: ""; position: absolute; left: calc(50% + 34px); right: calc(-50% + 34px); top: 30px; height: 3px; border-radius: 3px; background: rgb(15 19 48 / 0.18); }
+  .order b { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: rgb(255 255 255 / 0.7); color: #0f1330; font-size: 24px; font-weight: 600; }
+  .order .me b { background: var(--gold); color: #1d1404; box-shadow: 0 0 0 9px rgb(227 154 45 / 0.25); }
+  .order span { display: block; margin-top: 12px; font-size: 22px; font-weight: 600; color: #0f1330; }
+  .order em { display: block; font-style: normal; font-size: 18px; color: rgb(15 19 48 / 0.7); }
+  /* 4: the lagoon */
+  .s4 { background: url("assets/light-portrait.jpg") center 70% / cover no-repeat, #8f78bd; }
+  .s4 .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(15 19 60 / 0.72) 0%, rgb(15 19 60 / 0.55) 50%, rgb(15 19 60 / 0.35) 70%, rgb(15 19 48 / 0.75) 100%); }
+  .facts { position: absolute; left: 84px; right: 84px; top: 700px; display: grid; gap: 14px; }
+  .facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 22px 26px; border-radius: 20px;
+    background: rgb(13 18 48 / 0.55); border: 1px solid rgb(255 255 255 / 0.16); backdrop-filter: blur(14px); }
+  .facts dt { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .facts dd { font-size: 24px; color: rgb(255 255 255 / 0.86); text-align: right; }
+  .facts dd.mono { font-size: 23px; }
+  .url { font-size: 34px; font-weight: 600; letter-spacing: -0.025em; color: #fff; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+</style>
+</head>
+<body>
+
+<section class="s s1">
+  <div class="stars"></div>
+  <div class="top"><span class="wordmark">kolo<i></i></span><span class="step"><b>1</b> of 4</span></div>
+  <h1>Friends save together, each week.</h1>
+  <p class="body" style="top: 400px">Like any ajo: everyone puts the same amount of USDC into one pot, every week.</p>
+  <div class="illo" style="top: 660px">
+    <div class="ring">
+      <div class="track"></div>
+      <div class="pot"><div><b>$20</b><span>this week's pot</span></div></div>
+      <div class="member" style="left: 280px; top: 40px"><div class="face f1">A</div><div class="nm">Ada</div><span class="chip">+$5</span></div>
+      <div class="member" style="left: 520px; top: 280px"><div class="face f2">T</div><div class="nm">Tolu</div><span class="chip">+$5</span></div>
+      <div class="member" style="left: 280px; top: 520px"><div class="face f4">Y</div><div class="nm">You</div><span class="chip">+$5</span></div>
+      <div class="member" style="left: 40px; top: 280px"><div class="face f3">K</div><div class="nm">Kemi</div><span class="chip">+$5</span></div>
+    </div>
+  </div>
+  <p class="foot" style="font-size:22px">Example circle: four friends, $5 a week.</p>
+</section>
+
+<section class="s s2">
+  <div class="top"><span class="wordmark">kolo<i></i></span><span class="step"><b>2</b> of 4</span></div>
+  <h1>On payout day, Kolo checks the price first.</h1>
+  <p class="body" style="top: 400px">Kolo's agent compares the price on Aero with Coinbase's reference price. It buys only within 1%. Otherwise, it waits.</p>
+  <div class="illo" style="top: 690px">
+    <div class="pcheck">
+      <p class="src"><span>Reference price from</span><b>Coinbase, via Chainlink feeds</b></p>
+      <div class="scale">
+        <div class="axis"></div>
+        <div class="band"></div>
+        <div class="ref"></div>
+        <span class="lab ref-l">Reference price</span>
+        <span class="lab lo">−1%</span>
+        <span class="lab hi">+1%</span>
+        <div class="aero" style="left: 56%"></div>
+      </div>
+      <div class="rules">
+        <p class="buy">Inside the band<span>Buys on Aero</span></p>
+        <p class="wait">Outside the band<span>Waits and tells you why</span></p>
+      </div>
+    </div>
+  </div>
+  <p class="foot" style="font-size:22px">The blue dot is the price on Aero.</p>
+</section>
+
+<section class="s s3">
+  <div class="sun"></div>
+  <div class="top"><span class="wordmark">kolo<i></i></span><span class="step"><b>3</b> of 4</span></div>
+  <h1>The shares go to whoever's turn it is.</h1>
+  <p class="body" style="top: 400px">This week it's yours. The pot arrives as tokenized stocks, straight to your own account.</p>
+  <div class="illo" style="top: 640px">
+    <div class="arrive">
+      <p class="hd"><span class="dot"></span>Your turn</p>
+      <p class="t">Your pot arrived as stocks</p>
+      <div class="rows">
+        <div class="row"><span data-mark="NVDA" data-size="56"></span><div><b>NVIDIA</b><br><span>Tokenized NVDA</span></div><span class="r">Half the pot</span></div>
+        <div class="row"><span data-mark="AAPL" data-size="56"></span><div><b>Apple</b><br><span>Tokenized AAPL</span></div><span class="r">Half the pot</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="order"><div class="me"><b>1</b><span>You</span><em>This week</em></div><div><b>2</b><span>Ada</span><em>Next week</em></div><div><b>3</b><span>Tolu</span><em>Week 3</em></div><div><b>4</b><span>Kemi</span><em>Week 4</em></div></div>
+  <p class="foot" style="color: rgb(15 19 48 / 0.78)">Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.</p>
+</section>
+
+<section class="s s4">
+  <div class="scrim"></div>
+  <div class="top"><span class="wordmark">kolo<i></i></span><span class="step"><b>4</b> of 4</span></div>
+  <h1>Kolo never holds your money.</h1>
+  <p class="body" style="top: 400px">Your USDC and your stocks stay in your own account. The contracts only move them the way your circle agreed. It's live on Base.</p>
+  <dl class="facts">
+    <div><dt>KoloCircles</dt><dd class="mono">0x5dcfE69f…0646a045c2</dd></div>
+    <div><dt>KoloVault</dt><dd class="mono">0xc2bf17e3…5eF715a814</dd></div>
+    <div><dt>Contract tests</dt><dd>81, including 6 on a Base mainnet fork</dd></div>
+    <div><dt>Beta limits</dt><dd>$50 per circle or goal, $2,000 total</dd></div>
+  </dl>
+  <div class="foot">
+    <div class="url">usekolo.xyz <span style="font-size:22px;font-weight:500;color:rgb(255 255 255 / 0.8);display:inline-flex;align-items:center;gap:8px;margin-left:10px"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="2" y="2" width="20" height="20" rx="3" fill="#0000FF"/></svg>Built on Base</span></div>
+    Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.
+  </div>
+</section>
+
+<script>
+  const n = new URLSearchParams(location.search).get("s") || "1";
+  document.querySelector(".s" + n).classList.add("on");
+</script>
+</body>
+</html>

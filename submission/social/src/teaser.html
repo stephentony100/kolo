@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo teaser 9x16</title>
+<link rel="stylesheet" href="kolo.css">
+<script src="assets/gsap.min.js"></script>
+<script src="logos.js"></script>
+<style>
+  body { width: 1080px; height: 1920px; }
+  .v { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: #fff; }
+  .layer { position: absolute; inset: 0; }
+  #day { opacity: 0; }
+  .stars { position: absolute; inset: 0; background-image:
+    radial-gradient(2px 2px at 12% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 15%, #fff, transparent),
+    radial-gradient(2px 2px at 64% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 82% 13%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 92% 4%, #fff, transparent), radial-gradient(1.5px 1.5px at 46% 22%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 74% 27%, #fff, transparent); }
+  #sun { position: absolute; left: 66%; top: 1760px; width: 300px; height: 300px; margin-left: -150px; }
+  .city { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; }
+
+  .hook { position: absolute; left: 80px; right: 80px; top: 300px; }
+  .hook p { font-weight: 600; letter-spacing: -0.05em; line-height: 0.98; text-shadow: 0 4px 40px rgb(3 5 26 / 0.35); }
+  #h1 { font-size: 150px; }
+  #h2 { margin-top: 34px; font-size: 112px; }
+
+  .cap { position: absolute; left: 80px; right: 80px; top: 230px; font-size: 92px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.0;
+    text-shadow: 0 4px 40px rgb(3 5 26 / 0.35); opacity: 0; }
+
+  /* the circle */
+  #ring { position: absolute; left: 540px; top: 960px; width: 0; height: 0; }
+  .track { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%; border: 3px dashed rgb(255 255 255 / 0.35); }
+  #pot { position: absolute; left: -140px; top: -140px; width: 280px; height: 280px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+    background: rgb(255 255 255 / 0.12); border: 2px solid rgb(255 255 255 / 0.4); backdrop-filter: blur(10px); }
+  #potGold { position: absolute; inset: -2px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 46% 40%, #ffe7b0, #f2b14d 55%, #e39a2d 100%); box-shadow: 0 0 120px 30px rgb(242 177 77 / 0.55); }
+  #pot .amt { position: relative; font-size: 84px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  #pot .sub { position: relative; display: block; margin-top: 8px; font-size: 44px; color: rgb(255 255 255 / 0.85); }
+  .m { position: absolute; width: 200px; margin-left: -100px; margin-top: -90px; text-align: center; opacity: 0; }
+  .m .face { width: 150px; height: 150px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 62px; font-weight: 600; color: #0f1330;
+    border: 6px solid rgb(255 255 255 / 0.92); box-shadow: 0 16px 40px -14px rgb(3 5 26 / 0.6); }
+  .m .nm { margin-top: 10px; font-size: 48px; font-weight: 600; letter-spacing: -0.03em; text-shadow: 0 2px 6px rgb(3 5 26 / 0.55), 0 2px 22px rgb(3 5 26 / 0.6); }
+  .f1 { background: #c9d0f5; } .f2 { background: #f0d3c0; } .f3 { background: #d6c8ee; } .f4 { background: #fff1d6; }
+  #you .face { transition: none; }
+  #youGlow { position: absolute; left: 50%; top: 75px; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; opacity: 0;
+    box-shadow: 0 0 0 18px rgb(242 177 77 / 0.35), 0 0 80px 20px rgb(242 177 77 / 0.6); }
+  .coin { position: absolute; left: -56px; top: -36px; height: 72px; padding: 0 22px; border-radius: 999px; display: inline-flex; align-items: center;
+    background: #fff; color: #12805a; font-size: 44px; font-weight: 600; box-shadow: 0 10px 24px -10px rgb(3 5 26 / 0.5); opacity: 0; white-space: nowrap; }
+  #turnTag { position: absolute; left: -150px; top: 470px; width: 300px; text-align: center; opacity: 0; }
+  #turnTag span { display: inline-flex; align-items: center; gap: 14px; height: 84px; padding: 0 32px; border-radius: 999px; background: #fff; color: #7a4f0c; font-size: 48px; font-weight: 600;
+    box-shadow: 0 0 0 3px #f3dcb0, 0 0 60px -6px rgb(242 177 77 / 0.7); white-space: nowrap; }
+  #turnTag i { width: 22px; height: 22px; border-radius: 50%; background: #e39a2d; }
+  .tok { position: absolute; left: -64px; top: -64px; opacity: 0; }
+  .tok .mark { box-shadow: 0 16px 40px -12px rgb(3 5 26 / 0.6), 0 0 0 4px #fff; }
+
+  .disc { position: absolute; left: 60px; right: 60px; bottom: 60px; padding: 22px 28px; border-radius: 24px; background: rgb(13 16 48 / 0.82); font-size: 36px; line-height: 1.3; color: rgb(255 255 255 / 0.95); opacity: 0;
+    text-shadow: 0 1px 12px rgb(3 5 26 / 0.6); }
+
+  /* end card */
+  #end { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 80px 360px; }
+  #end .wordmark { font-size: 230px; }
+  #end .live { margin-top: 40px; font-size: 96px; font-weight: 600; letter-spacing: -0.045em; }
+  #end .url { margin-top: 30px; display: inline-block; font-size: 64px; font-weight: 600; letter-spacing: -0.03em; padding: 22px 36px; border-radius: 26px;
+    background: rgb(255 255 255 / 0.95); color: #0f1330; align-self: flex-start; }
+  #endScrim { position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, rgb(15 19 60 / 0.65), rgb(15 19 60 / 0.35) 60%, rgb(15 19 48 / 0.7)); }
+</style>
+</head>
+<body>
+<div class="v">
+  <div class="layer sky-night" id="night"><div class="stars" id="stars"></div></div>
+  <div class="layer sky-day" id="day"></div>
+  <div class="sun" id="sun"></div>
+  <svg class="city" viewBox="0 0 1080 230" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="#1a1d44" opacity="0.88">
+      <rect x="0" y="120" width="50" height="110"/><rect x="56" y="70" width="40" height="160"/><rect x="104" y="140" width="64" height="90"/>
+      <rect x="176" y="96" width="44" height="134"/><rect x="860" y="100" width="46" height="130"/><rect x="912" y="50" width="40" height="180"/>
+      <rect x="958" y="130" width="60" height="100"/><rect x="1024" y="84" width="56" height="146"/>
+      <path d="M220 176H860V184H220Z"/><path d="M640 184 648 26 656 184Z"/>
+    </g>
+    <g id="win" fill="#ffd27a" opacity="0.9">
+      <rect x="66" y="90" width="6" height="6"/><rect x="80" y="120" width="6" height="6"/><rect x="186" y="120" width="6" height="6"/>
+      <rect x="922" y="80" width="6" height="6"/><rect x="936" y="110" width="6" height="6"/><rect x="1036" y="110" width="6" height="6"/>
+    </g>
+    <rect y="206" width="1080" height="24" fill="#191c4a" opacity="0.7"/>
+  </svg>
+
+  <div class="hook" id="hook"><p id="h1">Your ajo…</p><p id="h2">but the pot pays out in US stocks.</p></div>
+  <p class="cap" id="c1">Friends save together, every week.</p>
+  <p class="cap" id="c2">On your turn, the pot arrives as US stocks.</p>
+
+  <div id="ring">
+    <div class="track" id="track"></div>
+    <div id="pot"><div id="potGold"></div><div><span class="amt" id="amt">$0</span><span class="sub" id="potSub">the pot</span></div></div>
+    <div class="m" id="mA" style="left: 0; top: -300px"><div class="face f1">A</div><div class="nm">Ada</div></div>
+    <div class="m" id="mT" style="left: 300px; top: 0"><div class="face f2">T</div><div class="nm">Tolu</div></div>
+    <div class="m" id="you" style="left: 0; top: 300px"><div id="youGlow"></div><div class="face f4" style="position:relative">Y</div><div class="nm">You</div></div>
+    <div class="m" id="mK" style="left: -300px; top: 0"><div class="face f3">K</div><div class="nm">Kemi</div></div>
+    <span class="coin" id="k1">+$5</span><span class="coin" id="k2">+$5</span><span class="coin" id="k3">+$5</span><span class="coin" id="k4">+$5</span>
+    <div class="tok" id="tN"><span data-mark="NVDA" data-size="128"></span></div>
+    <div class="tok" id="tA"><span data-mark="AAPL" data-size="128"></span></div>
+    <div id="turnTag"><span><i></i>Your turn</span></div>
+  </div>
+
+  <div id="endScrim"></div>
+  <div id="end">
+    <span class="wordmark">kolo<i></i></span>
+    <p class="live">Live on Base</p>
+    <span class="url">usekolo.xyz</span>
+  </div>
+  <p class="disc" id="disc">Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.</p>
+</div>
+
+<script>
+  // One paused master timeline. Captured frame by frame (window.seek), or played in real time (window.play).
+  const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+  const pot = { v: 0 };
+  const members = ["#mA", "#mT", "#you", "#mK"];
+  const pos = { "#mA": [0, -300], "#mT": [300, 0], "#you": [0, 300], "#mK": [-300, 0] };
+
+  // A: the hook, readable inside the first second
+  tl.from("#h1", { y: 40, opacity: 0, duration: 0.45 }, 0.05)
+    .from("#h2", { y: 40, opacity: 0, duration: 0.5 }, 0.6)
+    .to("#sun", { top: 1580, duration: 3.2, ease: "power1.inOut" }, 0)
+    .to("#day", { opacity: 0.55, duration: 3.2, ease: "power1.inOut" }, 0)
+    .to("#stars", { opacity: 0.4, duration: 3 }, 0)
+
+  // B: the circle saves together
+    .to("#hook", { y: -60, opacity: 0, duration: 0.5, ease: "power2.in" }, 3.0)
+    .to("#c1", { opacity: 1, duration: 0.5 }, 3.45)
+    .from("#track", { scale: 0.6, opacity: 0, duration: 0.7 }, 3.3)
+    .from("#pot", { scale: 0.4, opacity: 0, duration: 0.7, ease: "back.out(1.6)" }, 3.4)
+    .to(members, { opacity: 1, duration: 0.5, stagger: 0.12 }, 3.5)
+    .from(members, { scale: 0.5, duration: 0.6, stagger: 0.12, ease: "back.out(1.8)" }, 3.5);
+  ["#k1", "#k2", "#k3", "#k4"].forEach((k, i) => {
+    const [x, y] = pos[members[i]];
+    const t = 4.5 + i * 0.42;
+    tl.fromTo(k, { x: x, y: y - 70, opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.25 }, t)
+      .to(k, { x: 0, y: 0, scale: 0.5, duration: 0.5, ease: "power2.in" }, t + 0.3)
+      .to(k, { opacity: 0, duration: 0.1 }, t + 0.75)
+      .to(pot, { v: (i + 1) * 5, duration: 0.2, onUpdate: () => (document.getElementById("amt").textContent = "$" + Math.round(pot.v)) }, t + 0.72)
+      .fromTo("#pot", { scale: 1.08 }, { scale: 1, duration: 0.3 }, t + 0.75);
+  });
+
+  // C: your turn. The sun comes up, the pot turns gold, and arrives as stocks
+  tl.to("#c1", { opacity: 0, y: -30, duration: 0.4, ease: "power2.in" }, 6.9)
+    .to("#c2", { opacity: 1, duration: 0.5 }, 7.3)
+    .to("#day", { opacity: 1, duration: 1.6, ease: "power1.inOut" }, 6.9)
+    .to("#stars", { opacity: 0, duration: 1 }, 6.9)
+    .to("#win", { opacity: 0, duration: 1 }, 6.9)
+    .to("#sun", { top: 1500, duration: 2, ease: "power2.out" }, 6.9)
+    .to("#youGlow", { opacity: 1, duration: 0.5 }, 7.4)
+    .to("#turnTag", { opacity: 1, duration: 0.4 }, 7.6)
+    .from("#turnTag", { y: 30, duration: 0.5 }, 7.6)
+    .to("#potGold", { opacity: 1, duration: 0.6 }, 7.8)
+    .to("#potSub", { opacity: 0, duration: 0.3 }, 7.8)
+    .set("#amt", { color: "#2a1a02" }, 8.0)
+    .fromTo("#tN", { opacity: 0, x: 0, y: 0, scale: 0.4 }, { opacity: 1, x: -90, y: -200, scale: 1, duration: 0.55, ease: "back.out(1.5)" }, 8.5)
+    .fromTo("#tA", { opacity: 0, x: 0, y: 0, scale: 0.4 }, { opacity: 1, x: 90, y: -200, scale: 1, duration: 0.55, ease: "back.out(1.5)" }, 8.6)
+    .to("#pot", { scale: 0.2, opacity: 0, duration: 0.5, ease: "power2.in" }, 8.6)
+    .to("#tN", { x: -125, y: 250, scale: 0.75, duration: 0.7, ease: "power2.inOut" }, 9.3)
+    .to("#tA", { x: 125, y: 250, scale: 0.75, duration: 0.7, ease: "power2.inOut" }, 9.4)
+    .fromTo("#you .face", { scale: 1 }, { scale: 1.12, duration: 0.25, yoyo: true, repeat: 1 }, 10.0)
+    .to(["#mA", "#mT", "#mK", "#track"], { opacity: 0.35, duration: 0.6 }, 9.2)
+    .to("#disc", { opacity: 1, duration: 0.5 }, 8.6)
+
+  // D: end card
+    .to(["#c2", "#ring"], { opacity: 0, duration: 0.5, ease: "power2.in" }, 11.0)
+    .to("#endScrim", { opacity: 1, duration: 0.6 }, 11.1)
+    .to("#end", { opacity: 1, duration: 0.6 }, 11.3)
+    .from("#end .wordmark", { y: 40, duration: 0.7 }, 11.3)
+    .from("#end .live", { y: 40, opacity: 0, duration: 0.6 }, 11.55)
+    .from("#end .url", { y: 40, opacity: 0, duration: 0.6 }, 11.75)
+    .to({}, { duration: 2.2 }, 12.4); // hold to 14.6s
+
+  window.DURATION = tl.duration();
+  window.seek = (t) => { tl.seek(t, false); return t; };
+  window.play = () => tl.play(0);
+  tl.seek(0);
+</script>
+</body>
+</html>

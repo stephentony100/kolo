@@ -1,0 +1,53 @@
+/* Shared illustrations for the carousel and the explainer: the circle of members, the price check, the payout. */
+
+/* The circle: members sit on a ring around the pot */
+.ring { position: relative; width: 560px; height: 560px; }
+.ring .track { position: absolute; inset: 40px; border-radius: 50%; border: 2px dashed rgb(255 255 255 / 0.28); }
+.ring .pot { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%;
+  display: grid; place-items: center; text-align: center; background: rgb(255 255 255 / 0.1); border: 1.5px solid rgb(255 255 255 / 0.35);
+  backdrop-filter: blur(8px); color: #fff; }
+.ring .pot b { display: block; font-size: 54px; font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+.ring .pot span { display: block; margin-top: 6px; font-size: 22px; color: rgb(255 255 255 / 0.8); }
+.member { position: absolute; width: 128px; margin-left: -64px; margin-top: -64px; text-align: center; color: #fff; }
+.member .face { width: 104px; height: 104px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+  font-size: 40px; font-weight: 600; letter-spacing: -0.03em; color: #0f1330; border: 4px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 12px 30px -12px rgb(3 5 26 / 0.6); }
+.member .nm { margin-top: 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; text-shadow: 0 1px 10px rgb(3 5 26 / 0.4); }
+.member .chip { position: absolute; top: -8px; right: -8px; height: 38px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px;
+  background: #fff; color: #12805a; font-size: 20px; font-weight: 600; border: 0; box-shadow: 0 6px 16px -6px rgb(3 5 26 / 0.5); }
+.member.you .face { border-color: var(--gold-hi); box-shadow: 0 0 0 10px rgb(242 177 77 / 0.28), 0 12px 30px -12px rgb(3 5 26 / 0.6); }
+.f1 { background: #c9d0f5; } .f2 { background: #f0d3c0; } .f3 { background: #d6c8ee; } .f4 { background: #fff1d6; }
+
+/* The price check: Coinbase's reference price in the middle, a 1% band either side */
+.pcheck { width: 920px; padding: 36px 38px 32px; border-radius: 28px; background: rgb(255 255 255 / 0.94); color: var(--ink);
+  box-shadow: 0 30px 80px -30px rgb(3 5 26 / 0.55); }
+.pcheck .src { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 500; color: var(--muted); }
+.pcheck .src b { color: var(--ink); font-weight: 600; }
+.pcheck .scale { position: relative; height: 160px; margin-top: 26px; }
+.pcheck .axis { position: absolute; left: 0; right: 0; top: 70px; height: 10px; border-radius: 10px; background: #eef0f5; }
+.pcheck .band { position: absolute; left: 32%; right: 32%; top: 52px; height: 46px; border-radius: 12px; background: var(--paid-soft); border: 2px solid rgb(18 128 90 / 0.35); }
+.pcheck .ref { position: absolute; left: 50%; top: 30px; width: 3px; height: 90px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+.pcheck .lab { position: absolute; font-size: 23px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.pcheck .lab.ref-l { left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); font-weight: 600; }
+.pcheck .lab.lo { left: 32%; top: 128px; transform: translateX(-50%); }
+.pcheck .lab.hi { left: 68%; top: 128px; transform: translateX(-50%); }
+.pcheck .out { position: absolute; top: 64px; font-size: 19px; font-weight: 600; color: var(--muted); }
+.pcheck .aero { position: absolute; top: 60px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: #fff; border: 3px solid var(--accent);
+  box-shadow: 0 4px 12px -4px rgb(15 19 48 / 0.4); }
+.pcheck .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.pcheck .rules p { padding: 18px 20px; border-radius: 16px; font-size: 27px; font-weight: 600; letter-spacing: -0.015em; }
+.pcheck .rules p span { display: block; margin-top: 2px; font-size: 22px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.pcheck .rules .buy { background: var(--paid-soft); color: var(--paid); }
+.pcheck .rules .wait { background: #f1f2f7; color: var(--ink); }
+
+/* The payout: the pot arrives as stocks in your account */
+.arrive { width: 800px; border-radius: 30px; padding: 34px 36px; background: #fff; color: var(--ink);
+  box-shadow: 0 0 0 1px var(--gold-line, #f3dcb0), 0 0 90px -10px rgb(242 177 77 / 0.55), 0 30px 80px -30px rgb(3 5 26 / 0.5); }
+.arrive .hd { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--gold-ink); }
+.arrive .hd .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 7px rgb(227 154 45 / 0.22); }
+.arrive .t { margin-top: 12px; font-size: 44px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.08; }
+.arrive .rows { margin-top: 22px; display: grid; gap: 12px; }
+.arrive .row { display: flex; align-items: center; gap: 18px; padding: 16px 18px; border-radius: 18px; background: #f6f7fb; }
+.arrive .row b { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.arrive .row span { font-size: 20px; color: var(--muted); }
+.arrive .row .r { margin-left: auto; font-size: 20px; color: var(--muted); }

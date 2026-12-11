@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo X header</title>
+<link rel="stylesheet" href="kolo.css">
+<style>
+  body { width: 1500px; height: 500px; }
+  .b { position: relative; width: 1500px; height: 500px; overflow: hidden;
+    background: url("assets/light.jpg") -40px -430px / 1960px auto no-repeat, #8f78bd; }
+  /* legibility: the sky deepens behind the copy, as on the landing hero */
+  .scrim { position: absolute; inset: 0;
+    background:
+      radial-gradient(60% 90% at 36% 30%, rgb(15 19 60 / 0.52), transparent 70%),
+      linear-gradient(180deg, rgb(20 26 80 / 0.40) 0%, rgb(20 26 80 / 0.12) 62%, transparent 80%); }
+  .copy { position: absolute; left: 360px; top: 60px; color: #fff; }
+  .copy h1 { font-size: 66px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.0; text-shadow: 0 2px 24px rgb(10 12 40 / 0.35); }
+  .copy p { margin-top: 22px; font-size: 22px; font-weight: 500; letter-spacing: -0.015em; color: rgb(255 255 255 / 0.92); display: flex; gap: 14px; align-items: center; text-shadow: 0 1px 12px rgb(10 12 40 / 0.4); }
+  .copy p .url { font-weight: 600; color: #fff; }
+  .copy p .sep { width: 5px; height: 5px; border-radius: 50%; background: rgb(255 255 255 / 0.6); }
+</style>
+</head>
+<body>
+  <div class="b">
+    <div class="scrim"></div>
+    <div class="copy">
+      <h1>Your ajo, but the pot<br>pays out in US stocks.</h1>
+      <p><span>Savings circles on Base</span><span class="sep"></span><span class="url">usekolo.xyz</span></p>
+    </div>
+    <div class="grain"></div>
+  </div>
+</body>
+</html>

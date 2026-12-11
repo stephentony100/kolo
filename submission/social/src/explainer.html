@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo explainer 16x9</title>
+<link rel="stylesheet" href="kolo.css">
+<link rel="stylesheet" href="illus.css">
+<script src="assets/gsap.min.js"></script>
+<script src="logos.js"></script>
+<style>
+  body { width: 1920px; height: 1080px; }
+  .v { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: #fff; }
+  .layer { position: absolute; inset: 0; }
+  .stars { position: absolute; inset: 0; background-image:
+    radial-gradient(2px 2px at 12% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 15%, #fff, transparent),
+    radial-gradient(2px 2px at 64% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 82% 13%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 92% 4%, #fff, transparent), radial-gradient(1.5px 1.5px at 46% 22%, #fff, transparent); }
+  #dawn { opacity: 0; background: radial-gradient(100% 50% at 50% 100%, rgb(239 192 160 / 0.55), transparent 70%), linear-gradient(180deg, #1c2670 0%, #3442b4 50%, #8f78bd 100%); }
+  #day { opacity: 0; }
+  #photo { opacity: 0; background: url("assets/light.jpg") center 60% / cover no-repeat; }
+  #photoScrim { opacity: 0; background: linear-gradient(90deg, rgb(15 19 60 / 0.8) 0%, rgb(15 19 60 / 0.55) 50%, rgb(15 19 60 / 0.3) 100%); }
+  #dusk { opacity: 0; background: url("assets/dark.jpg") center 70% / cover no-repeat; }
+  #duskScrim { opacity: 0; background: linear-gradient(180deg, rgb(3 5 26 / 0.6) 0%, rgb(3 5 26 / 0.3) 50%, rgb(3 5 26 / 0.65) 100%); }
+  #sun { position: absolute; left: 90%; top: 1160px; width: 260px; height: 260px; margin-left: -130px; }
+
+  .wm { position: absolute; left: 120px; top: 70px; font-size: 44px; }
+  .step { position: absolute; right: 120px; top: 78px; font-size: 32px; font-weight: 500; color: rgb(255 255 255 / 0.8); opacity: 0; font-variant-numeric: tabular-nums; }
+  .step b { color: #fff; }
+
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .txt { position: absolute; left: 120px; top: 250px; width: 860px; }
+  .txt h2 { font-size: 86px; font-weight: 600; letter-spacing: -0.05em; line-height: 0.98; text-shadow: 0 4px 40px rgb(3 5 26 / 0.3); }
+  .txt p { margin-top: 34px; font-size: 46px; line-height: 1.22; letter-spacing: -0.025em; color: rgb(255 255 255 / 0.93); text-shadow: 0 2px 20px rgb(3 5 26 / 0.35); }
+  .art { position: absolute; left: 1000px; right: 80px; top: 0; bottom: 0; display: grid; place-items: center; }
+
+  #hook { opacity: 1; }
+  #hook h1 { position: absolute; left: 120px; top: 330px; width: 1500px; font-size: 136px; font-weight: 600; letter-spacing: -0.055em; line-height: 0.96; text-shadow: 0 4px 50px rgb(3 5 26 / 0.4); }
+
+  .disc { position: absolute; left: 120px; bottom: 54px; padding: 14px 22px; border-radius: 16px; background: rgb(13 16 48 / 0.78); font-size: 30px; color: rgb(255 255 255 / 0.95); opacity: 0; }
+  .coin { position: absolute; left: 236px; top: 254px; height: 60px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center;
+    background: #fff; color: #12805a; font-size: 34px; font-weight: 600; box-shadow: 0 10px 24px -10px rgb(3 5 26 / 0.5); opacity: 0; }
+  .ring .pot b { font-variant-numeric: tabular-nums; }
+
+  .pwrap { transform: scale(0.94); }
+  .pcheck .rules p { transition: none; }
+  .order { margin-top: 34px; display: grid; grid-template-columns: repeat(4, 1fr); width: 800px; }
+  .order div { position: relative; text-align: center; }
+  .order div:not(:last-child)::after { content: ""; position: absolute; left: calc(50% + 36px); right: calc(-50% + 36px); top: 32px; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.4); }
+  .order b { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: rgb(255 255 255 / 0.85); color: #0f1330; font-size: 28px; font-weight: 600; }
+  .order .me b { background: var(--gold); color: #1d1404; box-shadow: 0 0 0 10px rgb(227 154 45 / 0.3); }
+  .order span { display: block; margin-top: 12px; font-size: 30px; font-weight: 600; color: #0f1330; }
+
+  .facts { width: 820px; display: grid; gap: 16px; }
+  .facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 24px 28px; border-radius: 20px;
+    background: rgb(13 18 48 / 0.6); border: 1px solid rgb(255 255 255 / 0.18); backdrop-filter: blur(14px); }
+  .facts dt { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+  .facts dd { font-size: 30px; color: rgb(255 255 255 / 0.9); text-align: right; }
+
+  #proof .kick { position: absolute; left: 120px; top: 220px; font-size: 56px; font-weight: 500; letter-spacing: -0.03em; }
+  #proof .big { position: absolute; left: 120px; top: 310px; display: flex; align-items: center; gap: 36px; font-size: 190px; font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
+  #proof .arrow { font-weight: 400; color: rgb(255 255 255 / 0.6); font-size: 150px; }
+  #proof .got { color: var(--gold-hi); text-shadow: 0 0 70px rgb(242 177 77 / 0.4); }
+  #proof .strip { position: absolute; left: 120px; right: 120px; top: 620px; padding: 28px 34px; border-radius: 26px; background: rgb(13 18 48 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.16); display: grid; grid-template-columns: auto 1fr 1fr; gap: 44px; align-items: center; }
+  #proof .ver { display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 600; letter-spacing: -0.02em; }
+  #proof .ok { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #3fcf8e; }
+  #proof dt { font-size: 28px; color: #aab0cf; }
+  #proof dd { margin-top: 4px; font-size: 38px; font-weight: 500; }
+
+  #end .wordmark { position: absolute; left: 120px; top: 300px; font-size: 220px; }
+  #end .live { position: absolute; left: 124px; top: 560px; font-size: 92px; font-weight: 600; letter-spacing: -0.045em; }
+  #end .url { position: absolute; left: 124px; top: 710px; font-size: 64px; font-weight: 600; letter-spacing: -0.03em; padding: 18px 34px; border-radius: 24px; background: #fff; color: #0f1330; }
+</style>
+</head>
+<body>
+<div class="v">
+  <div class="layer sky-night"><div class="stars" id="stars"></div></div>
+  <div class="layer" id="dawn"></div>
+  <div class="layer sky-day" id="day"></div>
+  <div class="sun" id="sun"></div>
+  <div class="layer" id="photo"></div>
+  <div class="layer" id="photoScrim"></div>
+  <div class="layer" id="dusk"></div>
+  <div class="layer" id="duskScrim"></div>
+
+  <span class="wordmark wm" id="wm">kolo<i></i></span>
+  <span class="step" id="step"><b id="stepN">1</b> of 4</span>
+
+  <section class="scene" id="hook"><h1 id="hookT">Your ajo, but the pot<br>pays out in US stocks.</h1></section>
+
+  <section class="scene" id="s1">
+    <div class="txt"><h2>Friends save together, each week.</h2><p>Like any ajo: everyone puts the same amount of USDC into one pot.</p></div>
+    <div class="art"><div class="ring" id="ring1">
+      <div class="track"></div>
+      <div class="pot"><div><b id="amt">$0</b><span>this week's pot</span></div></div>
+      <div class="member" style="left: 280px; top: 40px"><div class="face f1">A</div><div class="nm">Ada</div></div>
+      <div class="member" style="left: 520px; top: 280px"><div class="face f2">T</div><div class="nm">Tolu</div></div>
+      <div class="member" style="left: 280px; top: 520px"><div class="face f4">Y</div><div class="nm">You</div></div>
+      <div class="member" style="left: 40px; top: 280px"><div class="face f3">K</div><div class="nm">Kemi</div></div>
+      <span class="coin" id="k1">+$5</span><span class="coin" id="k2">+$5</span><span class="coin" id="k3">+$5</span><span class="coin" id="k4">+$5</span>
+    </div></div>
+  </section>
+
+  <section class="scene" id="s2">
+    <div class="txt"><h2>On payout day, Kolo checks the price first.</h2><p>Its agent compares Aero's price with Coinbase's reference price, and buys only within 1%.</p></div>
+    <div class="art"><div class="pwrap"><div class="pcheck">
+      <p class="src"><span>Reference price from</span><b>Coinbase, via Chainlink feeds</b></p>
+      <div class="scale">
+        <div class="axis"></div><div class="band"></div><div class="ref"></div>
+        <span class="lab ref-l">Reference price</span><span class="lab lo">−1%</span><span class="lab hi">+1%</span>
+        <div class="aero" id="aero" style="left: 88%"></div>
+      </div>
+      <div class="rules">
+        <p class="buy" id="rBuy">Inside the band<span>Buys on Aero</span></p>
+        <p class="wait" id="rWait">Outside the band<span>Waits and tells you why</span></p>
+      </div>
+    </div></div></div>
+  </section>
+
+  <section class="scene" id="s3">
+    <div class="txt"><h2>The shares go to whoever's turn it is.</h2><p>This week it's yours: the pot arrives as tokenized stocks, in your own account.</p></div>
+    <div class="art"><div>
+      <div class="arrive" id="arrive">
+        <p class="hd"><span class="dot"></span>Your turn</p>
+        <p class="t">Your pot arrived as stocks</p>
+        <div class="rows">
+          <div class="row"><span data-mark="NVDA" data-size="56"></span><div><b>NVIDIA</b><br><span>Tokenized NVDA</span></div><span class="r">Half the pot</span></div>
+          <div class="row"><span data-mark="AAPL" data-size="56"></span><div><b>Apple</b><br><span>Tokenized AAPL</span></div><span class="r">Half the pot</span></div>
+        </div>
+      </div>
+      <div class="order" id="order"><div class="me"><b>1</b><span>You</span></div><div><b>2</b><span>Ada</span></div><div><b>3</b><span>Tolu</span></div><div><b>4</b><span>Kemi</span></div></div>
+    </div></div>
+  </section>
+
+  <section class="scene" id="s4">
+    <div class="txt"><h2>Kolo never holds your money.</h2><p>Your USDC and your stocks stay in your own account. It's live on Base.</p></div>
+    <div class="art"><dl class="facts" id="facts">
+      <div><dt>KoloCircles</dt><dd class="mono">0x5dcfE69f…0646a045c2</dd></div>
+      <div><dt>KoloVault</dt><dd class="mono">0xc2bf17e3…5eF715a814</dd></div>
+      <div><dt>Contract tests</dt><dd>81, with 6 on a Base mainnet fork</dd></div>
+      <div><dt>Beta limits</dt><dd>$50 per circle or goal</dd></div>
+    </dl></div>
+  </section>
+
+  <section class="scene" id="proof">
+    <p class="kick">First goal on mainnet</p>
+    <div class="big"><span>$1</span><span class="arrow">→</span><span class="got" id="got">0.008 NVDA</span></div>
+    <div class="strip">
+      <div class="ver"><span class="ok"><svg viewBox="0 0 16 16" width="26" height="26"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#06261a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Verified on Basescan</div>
+      <dl><dt>Transaction</dt><dd class="mono">0x35b507fe…59ffa2f1e3</dd></dl>
+      <dl><dt>Network</dt><dd>Base mainnet</dd></dl>
+    </div>
+  </section>
+
+  <section class="scene" id="end">
+    <span class="wordmark">kolo<i></i></span>
+    <p class="live">Live on Base</p>
+    <span class="url">usekolo.xyz</span>
+  </section>
+
+  <p class="disc" id="disc">Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.</p>
+</div>
+
+<script>
+  const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+  const swapIn = (sel, t) => tl.to(sel, { opacity: 1, duration: 0.5 }, t).from(sel + " .txt", { y: 40, duration: 0.6 }, t).from(sel + " .art", { x: 60, opacity: 0, duration: 0.7 }, t + 0.15);
+  const swapOut = (sel, t) => tl.to(sel, { opacity: 0, duration: 0.4, ease: "power2.in" }, t);
+  const setStep = (n, t) => tl.call(() => (document.getElementById("stepN").textContent = n), null, t);
+
+  // Hook (0–3.4s)
+  tl.from("#hookT", { y: 50, opacity: 0, duration: 0.6 }, 0.05)
+    .from("#wm", { opacity: 0, duration: 0.5 }, 0.3)
+    .to("#stars", { opacity: 0.5, duration: 3 }, 0);
+  swapOut("#hook", 3.0);
+
+  // 1: save together (3.4–8.6s)
+  tl.to("#dawn", { opacity: 0.6, duration: 2 }, 3.0).to("#step", { opacity: 1, duration: 0.4 }, 3.4);
+  setStep(1, 3.4); swapIn("#s1", 3.4);
+  const pos = [[280, 40], [520, 280], [280, 520], [40, 280]];
+  const pot = { v: 0 };
+  ["#k1", "#k2", "#k3", "#k4"].forEach((k, i) => {
+    const t = 4.6 + i * 0.5, [x, y] = pos[i];
+    tl.fromTo(k, { x: x - 280, y: y - 280 - 70, opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.25 }, t)
+      .to(k, { x: 0, y: 0, scale: 0.5, duration: 0.5, ease: "power2.in" }, t + 0.3)
+      .to(k, { opacity: 0, duration: 0.1 }, t + 0.75)
+      .to(pot, { v: (i + 1) * 5, duration: 0.2, onUpdate: () => (document.getElementById("amt").textContent = "$" + Math.round(pot.v)) }, t + 0.72);
+  });
+  swapOut("#s1", 8.3);
+
+  // 2: the price check (8.7–14.2s)
+  tl.to("#dawn", { opacity: 1, duration: 1.5 }, 8.3).to("#stars", { opacity: 0, duration: 1.5 }, 8.3);
+  setStep(2, 8.7); swapIn("#s2", 8.7);
+  tl.fromTo("#rWait", { boxShadow: "0 0 0 0 rgb(15 19 48 / 0)" }, { boxShadow: "0 0 0 4px rgb(15 19 48 / 0.55)", duration: 0.3 }, 10.0)
+    .to("#aero", { left: "57%", duration: 1.4, ease: "power2.inOut" }, 11.2)
+    .to("#rWait", { boxShadow: "0 0 0 0 rgb(15 19 48 / 0)", duration: 0.3 }, 12.3)
+    .fromTo("#rBuy", { boxShadow: "0 0 0 0 rgb(18 128 90 / 0)" }, { boxShadow: "0 0 0 4px rgb(18 128 90 / 0.8)", duration: 0.3 }, 12.4);
+  swapOut("#s2", 13.9);
+
+  // 3: your turn (14.3–19.0s). The sun comes up: the only gold
+  tl.to("#day", { opacity: 1, duration: 1.6 }, 13.9).to("#sun", { top: 800, duration: 2.4, ease: "power2.out" }, 13.9);
+  setStep(3, 14.3); swapIn("#s3", 14.3);
+  tl.from("#arrive", { y: 40, scale: 0.94, duration: 0.7, ease: "back.out(1.4)" }, 14.7)
+    .from("#arrive .row", { x: 40, opacity: 0, duration: 0.5, stagger: 0.15 }, 15.2)
+    .to("#disc", { opacity: 1, duration: 0.4 }, 14.8)
+    .to("#disc", { opacity: 0, duration: 0.3 }, 18.7);
+  swapOut("#s3", 18.7);
+
+  // 4: never holds your money (19.1–23.2s)
+  tl.to("#photo", { opacity: 1, duration: 1 }, 18.7).to("#photoScrim", { opacity: 1, duration: 1 }, 18.7);
+  setStep(4, 19.1); swapIn("#s4", 19.1);
+  tl.from("#facts div", { x: 40, opacity: 0, duration: 0.5, stagger: 0.18 }, 19.5);
+  swapOut("#s4", 22.9);
+
+  // Proof (23.3–27.0s)
+  tl.to("#step", { opacity: 0, duration: 0.3 }, 22.9)
+    .to("#dusk", { opacity: 1, duration: 1 }, 22.9).to("#duskScrim", { opacity: 1, duration: 1 }, 22.9)
+    .to("#proof", { opacity: 1, duration: 0.5 }, 23.3)
+    .from("#proof .kick", { y: 30, opacity: 0, duration: 0.5 }, 23.3)
+    .from("#proof .big", { y: 40, opacity: 0, duration: 0.6 }, 23.5)
+    .from("#got", { scale: 0.85, transformOrigin: "left center", duration: 0.6, ease: "back.out(1.6)" }, 23.9)
+    .from("#proof .strip", { y: 40, opacity: 0, duration: 0.6 }, 24.2)
+    .to("#disc", { opacity: 1, duration: 0.4 }, 23.9)
+    .to("#proof", { opacity: 0, duration: 0.4, ease: "power2.in" }, 26.8)
+    .to("#wm", { opacity: 0, duration: 0.4 }, 26.8)
+
+  // End card (27.2–29.6s)
+    .to("#end", { opacity: 1, duration: 0.5 }, 27.2)
+    .from("#end .wordmark", { y: 40, duration: 0.6 }, 27.2)
+    .from("#end .live", { y: 40, opacity: 0, duration: 0.6 }, 27.4)
+    .from("#end .url", { y: 40, opacity: 0, duration: 0.6 }, 27.6)
+    .to({}, { duration: 1.8 }, 27.8);
+
+  window.DURATION = tl.duration();
+  window.seek = (t) => { tl.seek(t, false); return t; };
+  tl.seek(0);
+</script>
+</body>
+</html>
