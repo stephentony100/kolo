@@ -7,6 +7,7 @@ import { isStale, type Health } from "./alerts.ts";
 import { log } from "./log.ts";
 import { RateLimiter, ipKey, sentLast24h } from "./gas.ts";
 import type { GasStarter } from "./starter.ts";
+import { allowedOrigin } from "./cors.ts";
 
 const MAX_BODY = 8_192;
 const MAX_SUBS_PER_ADDRESS = 5;
@@ -19,7 +20,8 @@ const MAX_RECENT = 50;
 export function startServer(getState: () => State, save: () => void, getHealth: () => Health, gasStarter?: GasStarter) {
   const gasLimiter = new RateLimiter(config.gasStarter.perIpPerHour, 3600_000);
   const server = http.createServer(async (req, res) => {
-    res.setHeader("Access-Control-Allow-Origin", config.webOrigin);
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin(req.headers.origin, config.webOrigins));
+    res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "content-type");
     if (req.method === "OPTIONS") return end(res, 204);

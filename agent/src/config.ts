@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { Address, Hex } from "viem";
 import { BUILDER_CODE } from "../../shared/src/addresses.ts";
+import { parseOrigins } from "./cors.ts";
 
 /** Minimal .env loader (no dependency). Real env vars win over the file. " # ..." starts a comment (.env.example style). */
 function loadEnvFile(path: URL) {
@@ -69,7 +70,7 @@ export const config = {
   logChunk: BigInt(process.env.LOG_CHUNK ?? 9_000), // ~30 min of 200 ms blocks
   dataDir: process.env.DATA_DIR ?? new URL("../data/", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"),
   port: Number(process.env.PORT ?? 8787),
-  webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
+  webOrigins: parseOrigins(process.env.WEB_ORIGIN),
   vapid: process.env.VAPID_PUBLIC_KEY
     ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: req("VAPID_PRIVATE_KEY"), subject: process.env.VAPID_SUBJECT ?? "mailto:hello@kolo.app" }
     : undefined,
