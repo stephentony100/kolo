@@ -21,7 +21,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 - **Name:** Kolo
 - **Bio (≤160):** `Your ajo, but the pot pays out in US stocks. Save USDC with friends on Base. Your turn, your shares. Beta · not available in the US.`
 - **Location:** Lagos · onchain
-- **Website:** https://kolo-lake.vercel.app
+- **Website:** https://usekolo.xyz
 - **Avatar / header:** `submission/social/avatar.png`, `submission/social/banner.png`
 - Follow @buildonbase, @base, @coinbase, @aeroxyz, @chainlink, and the Stocks Maxxing builders listed on base.org/stocksmaxxing.
 
@@ -38,7 +38,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 >
 > Live now (beta) 👇
 
-↳ **Reply 1:** `https://kolo-lake.vercel.app`, beta limits: $50 per circle or goal. Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.
+↳ **Reply 1:** `https://usekolo.xyz`, beta limits: $50 per circle or goal. Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.
 
 **You, quoting the launch post.** Attach `proof-first-goal.png`.
 > I've been building this for 2 weeks: ajo savings circles that pay out in stocks.
@@ -92,7 +92,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 
 ## Sat Dec 12: numbers + submission (submit by 18:00 UTC, 7pm Lagos, to be safe)
 
-**Morning, Kolo: real stats.** Fill them in from https://kolo-lake.vercel.app/stats. Real numbers only.
+**Morning, Kolo: real stats.** Fill them in from https://usekolo.xyz/stats. Real numbers only.
 > Kolo, 2 days on Base mainnet:
 >
 > [N] people saving
@@ -111,7 +111,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 >
 > Built for Stocks Maxxing 👇
 
-↳ **Reply 1:** Try it: https://kolo-lake.vercel.app (beta: $50 per circle or goal).
+↳ **Reply 1:** Try it: https://usekolo.xyz (beta: $50 per circle or goal).
 ↳ **Reply 2:** How it works: each round's pot is bought only within 1% of Coinbase's reference price (@chainlink feeds), swapped on @aeroxyz, and sent straight to that round's member. Market closed? It waits and tells you why.
 ↳ **Reply 3:** Missed payments work the way ajo already does: a deposit covers a miss, and if you're behind, your own payout is held until you catch up.
 ↳ **Reply 4:** Between payouts: goals. "Aim for 0.1 NVDA", autosave $5 weekly, or lock it till a date.
@@ -131,7 +131,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 
 ## WhatsApp invite (for friends, to get real users)
 > Hey! I built an app for ajo where the pot pays out in US stocks (like Nvidia) instead of naira. It's live and I'd love you in my first circle: $2/week, 4 of us.
-> 1) Open: https://kolo-lake.vercel.app
+> 1) Open: https://usekolo.xyz
 > 2) Sign up with Face ID / fingerprint (no app download, no seed phrase)
 > 3) I'll help you get $3 of USDC in (Bybit P2P), or send you some to start
 > Reply "in" and I'll send the circle link 🙏🏾
