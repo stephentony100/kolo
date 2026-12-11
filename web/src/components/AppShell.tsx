@@ -7,6 +7,7 @@ import { useKoloAuth } from "@/lib/auth";
 import { shortAddress } from "@/lib/format";
 import { IS_LOCAL } from "@/lib/chain";
 import { DevBar } from "./DevBar";
+import { GasStarterNotice } from "./GasStarterNotice";
 import { Wordmark } from "./Wordmark";
 import { Sidebar } from "./shell/Sidebar";
 import { BackIcon, HomeIcon, PlusIcon, RingIcon, TargetIcon } from "./shell/icons";
@@ -80,6 +81,8 @@ export function AppShell({
                 <BackIcon className="size-4" /> Back
               </Link>
             )}
+            {/* Every page with something to sign is under this shell, so one mount covers them all. */}
+            {signedIn && <GasStarterNotice className="mb-4 md:mb-6" />}
             {header && <div className="mb-6">{header}</div>}
             {rail || next ? (
               // `next` mounts once at every width (it holds pay/join state). Desktop: content left, a sticky rail right
