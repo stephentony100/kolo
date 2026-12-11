@@ -1,0 +1,60 @@
+const TIMELINE = {
+  "duration": 51.8,
+  "voice": [
+    { "file": "walk-1.mp3", "at": 0.5 },
+    { "file": "walk-2.mp3", "at": 5.3 },
+    { "file": "walk-3.mp3", "at": 11.6 },
+    { "file": "walk-4.mp3", "at": 17.3 },
+    { "file": "walk-5.mp3", "at": 23.8 },
+    { "file": "walk-6.mp3", "at": 33.65 },
+    { "file": "walk-7.mp3", "at": 39.6 },
+    { "file": "walk-8.mp3", "at": 45.55 }
+  ],
+  "musicRise": 45.25,
+  "scenes": [
+    { "id": "sLanding", "start": 0, "end": 11.3, "in": "cut", "out": "whip",
+      "cam": [ { "r": { "x": 0, "y": 135, "w": 4320 } },
+               { "t": 0, "d": 4.8, "r": { "x": 250, "y": 420, "w": 3000 }, "ease": "power1.inOut" },
+               { "t": 5.2, "d": 2.6, "r": { "x": 200, "y": 1180, "w": 2400 }, "ease": "power2.inOut" },
+               { "t": 7.8, "d": 3.8, "r": { "x": 300, "y": 1350, "w": 2100 }, "ease": "sine.out" } ] },
+    { "id": "sHome", "start": 11.3, "end": 17.0, "in": "whip", "out": "fade",
+      "cam": [ { "r": { "x": 0, "y": 135, "w": 4320 } },
+               { "t": 0.3, "d": 2.4, "r": { "x": 700, "y": 120, "w": 3000 }, "ease": "power2.inOut" },
+               { "t": 2.7, "d": 3.4, "r": { "x": 860, "y": 200, "w": 2420 }, "ease": "sine.inOut" } ] },
+    { "id": "sGoal", "start": 17.0, "end": 33.35, "in": "fade", "out": "whip",
+      "cam": [ { "r": { "x": 0, "y": 0, "w": 4320 } },
+               { "t": 0.4, "d": 2.6, "r": { "x": 840, "y": 1350, "w": 2700 }, "ease": "power2.inOut" },
+               { "t": 3.2, "d": 2.2, "r": { "x": 870, "y": 2850, "w": 2250 }, "ease": "power2.inOut" },
+               { "t": 6.9, "d": 2.4, "r": { "x": 840, "y": 3640, "w": 2280 }, "ease": "power2.inOut" },
+               { "t": 10.1, "d": 6.0, "r": { "x": 900, "y": 3890, "w": 2030 }, "ease": "sine.inOut" } ] },
+    { "id": "sCircle", "start": 33.35, "end": 39.3, "in": "whip", "out": "fade",
+      "cam": [ { "r": { "x": 700, "y": 80, "w": 3620 } },
+               { "t": 0, "d": 2.3, "r": { "x": 760, "y": 100, "w": 3450 }, "ease": "sine.inOut" },
+               { "t": 2.3, "d": 3.4, "r": { "x": 1420, "y": 250, "w": 2900 }, "ease": "power2.inOut" } ] },
+    { "id": "sMainnet", "start": 39.3, "end": 45.25, "in": "fade", "out": "fade",
+      "cam": [ { "r": { "x": 500, "y": 0, "w": 3820 } },
+               { "t": 0.9, "d": 3.6, "r": { "x": 860, "y": 380, "w": 2340 }, "ease": "power2.inOut" },
+               { "t": 4.5, "d": 1.4, "r": { "x": 900, "y": 420, "w": 2260 }, "ease": "sine.out" } ] },
+    { "id": "sEnd", "start": 45.25, "end": 51.8, "in": "fade", "out": "fade" }
+  ],
+  "labels": [
+    { "t": 0, "text": "" },
+    { "t": 11.3, "text": "Shown on a Base mainnet fork" },
+    { "t": 39.3, "text": "Live on Base mainnet", "live": true },
+    { "t": 45.25, "text": "" }
+  ],
+  "disc": [0.3, 51.8],
+  "captions": [
+    { "in": 0.65, "out": 4.75, "text": "This is Kolo: your ajo, but the pot pays out in US stocks." },
+    { "in": 5.45, "out": 7.75, "text": "Sign up with your fingerprint." },
+    { "in": 7.95, "out": 11.05, "text": "No seed phrase, and you don't need to buy ETH." },
+    { "in": 11.75, "out": 16.75, "text": "Home shows everything you have: your stocks, plus the USDC ready to save." },
+    { "in": 17.45, "out": 20.25, "text": "Between payouts, save on your own." },
+    { "in": 20.45, "out": 23.55, "text": "Pick a stock, set a target, and add money now." },
+    { "in": 23.95, "out": 26.85, "text": "Then let autosave buy for you every week." },
+    { "in": 27.04, "out": 33.05, "text": "Kolo only buys within 1% of Coinbase's reference price, and if the market's closed, it waits." },
+    { "in": 33.8, "out": 35.5, "text": "Or start a circle." },
+    { "in": 35.66, "out": 39.05, "text": "Your friends join from one WhatsApp link, in two taps." },
+    { "in": 39.75, "out": 45.0, "text": "And it's real: on Base mainnet, our first goal turned $1 into tokenized NVIDIA." }
+  ]
+};

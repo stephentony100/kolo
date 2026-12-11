@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolo walkthrough v2 (voiced)</title>
+<link rel="stylesheet" href="kolo.css">
+<script src="assets/gsap.min.js"></script>
+<script src="walkthrough-v2.timeline.js"></script>
+<style>
+  /* kolo-walkthrough-16x9.mp4: hi-res stills of the real app (../work/stills, 1440-wide viewport at DPR 3, so
+     4320 px wide) moved by an eased camera, timed to the voice lines in walkthrough-v2.timeline.js. Captured frame by frame
+     with capture.mjs, then mixed with the voice and music by mix-audio.mjs. */
+  body { width: 1920px; height: 1080px; background: #f5f6fa; }
+  .v { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #f5f6fa; }
+  .scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; background: #f5f6fa; }
+  .scene img.shot { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  #sLanding { background: #3b3f78; }
+
+  /* provenance label, top centre */
+  #klab { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); z-index: 20; display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 22px; border-radius: 999px; background: rgb(15 19 48 / 0.88); color: #fff; font-size: 28px; font-weight: 500;
+    letter-spacing: -0.01em; white-space: nowrap; opacity: 0; box-shadow: 0 12px 40px -16px rgb(3 5 26 / 0.6); }
+  #klab i { width: 13px; height: 13px; border-radius: 50%; background: #8c97ff; }
+  #klab.live i { background: #35c48a; }
+
+  /* captions: bottom centre, max two lines */
+  .cap { position: absolute; left: 50%; bottom: 96px; z-index: 20; transform: translateX(-50%); width: max-content; max-width: 1560px;
+    padding: 20px 34px; border-radius: 22px; background: rgb(15 19 48 / 0.92); color: #fff; text-align: center;
+    font-size: 48px; font-weight: 600; line-height: 1.18; letter-spacing: -0.03em; opacity: 0;
+    box-shadow: 0 22px 60px -22px rgb(3 5 26 / 0.7); }
+
+  /* the Coinbase disclaimer: a slim line under the captions */
+  #kdisc { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 20; white-space: nowrap;
+    padding: 8px 18px; border-radius: 12px; background: rgb(15 19 48 / 0.8); color: rgb(255 255 255 / 0.95);
+    font-size: 22px; line-height: 1.3; opacity: 0; }
+
+  /* end card (same as walkthrough-end.html) */
+  #sEnd { background: #0f133c; }
+  #sEnd .bg { position: absolute; inset: -40px; background: url("assets/light.jpg") center 60% / cover no-repeat; }
+  #sEnd .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(15 19 60 / 0.82) 0%, rgb(15 19 60 / 0.55) 55%, rgb(15 19 60 / 0.25) 100%); }
+  #sEnd .wordmark { position: absolute; left: 120px; top: 200px; font-size: 220px; color: #fff; }
+  #sEnd .live { position: absolute; left: 124px; top: 470px; font-size: 92px; font-weight: 600; letter-spacing: -0.045em; color: #fff; }
+  #sEnd .tag { position: absolute; left: 126px; top: 590px; font-size: 48px; font-weight: 500; letter-spacing: -0.03em; color: rgb(255 255 255 / 0.9); }
+  #sEnd .url { position: absolute; left: 124px; top: 690px; font-size: 64px; font-weight: 600; letter-spacing: -0.03em; padding: 18px 34px; border-radius: 24px; background: #fff; color: #0f1330; }
+</style>
+</head>
+<body>
+<div class="v">
+  <section class="scene" id="sLanding"><img class="shot" src="../work/stills/landing.png" alt=""></section>
+  <section class="scene" id="sHome"><img class="shot" src="../work/stills/home.png" alt=""></section>
+  <section class="scene" id="sGoal"><img class="shot" src="../work/stills/goal.png" alt=""></section>
+  <section class="scene" id="sCircle"><img class="shot" src="../work/stills/circle.png" alt=""></section>
+  <section class="scene" id="sMainnet"><img class="shot" src="../work/stills/mainnet.png" alt=""></section>
+  <section class="scene" id="sEnd">
+    <div class="bg"></div><div class="scrim"></div>
+    <span class="wordmark">kolo<i></i></span>
+    <p class="live">Live on Base</p>
+    <p class="tag">Save with your people.</p>
+    <span class="url">usekolo.xyz</span>
+  </section>
+
+  <div id="klab"><i></i><span id="klabT"></span></div>
+  <div id="caps"></div>
+  <p id="kdisc">Tokenized stocks issued by Coinbase. Not available in the US. Prices can go down as well as up.</p>
+</div>
+
+<script>
+  // Timings live in walkthrough-v2.timeline.js, shared with mix-audio.mjs (which places the voice lines).
+  const T = TIMELINE;
+  const W = 1920, H = 1080;
+  const tl = gsap.timeline({ paused: true });
+  const cams = {}; // scene id -> camera proxy {x, y, w} in still pixels
+
+  // camera: show the still's rect (x, y, w, w*9/16) full frame
+  const applyCam = (id) => {
+    const c = cams[id], img = document.querySelector(`#${id} img.shot`);
+    if (!c || !img) return;
+    const s = W / c.w;
+    img.style.transform = `scale(${s}) translate(${-c.x}px, ${-c.y}px)`;
+  };
+  const applyAll = () => Object.keys(cams).forEach(applyCam);
+
+  for (const sc of T.scenes) {
+    const el = "#" + sc.id;
+    if (sc.cam) {
+      cams[sc.id] = { ...sc.cam[0].r };
+      for (const k of sc.cam.slice(1)) {
+        tl.to(cams[sc.id], { x: k.r.x, y: k.r.y, w: k.r.w, duration: k.d, ease: k.ease || "sine.inOut" }, sc.start + k.t);
+      }
+    }
+    // in
+    if (sc.in === "whip") {
+      tl.fromTo(el, { opacity: 0, x: 320, filter: "blur(18px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, sc.start);
+    } else if (sc.in === "fade") {
+      tl.fromTo(el, { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, sc.start);
+    } else {
+      tl.set(el, { opacity: 1 }, sc.start);
+    }
+    // out (only for whips; fades are covered by the next scene)
+    if (sc.out === "whip") {
+      tl.to(el, { x: -320, filter: "blur(18px)", duration: 0.5, ease: "power3.in" }, sc.end - 0.25)
+        .to(el, { opacity: 0, duration: 0.3, ease: "none" }, sc.end + 0.05);
+    } else {
+      tl.to(el, { opacity: 0, duration: 0.01 }, sc.end + 0.6);
+    }
+  }
+
+  // label + disclaimer
+  for (const l of T.labels) {
+    tl.call(() => {
+      document.getElementById("klabT").textContent = l.text || "";
+      document.getElementById("klab").className = l.live ? "live" : "";
+    }, null, l.t);
+    tl.to("#klab", { opacity: l.text ? 1 : 0, duration: 0.3 }, l.t);
+  }
+  tl.to("#kdisc", { opacity: 1, duration: 0.4 }, T.disc[0]).to("#kdisc", { opacity: 1, duration: 0.01 }, T.disc[1]);
+
+  // captions
+  const capsEl = document.getElementById("caps");
+  T.captions.forEach((c, i) => {
+    const p = document.createElement("p");
+    p.className = "cap";
+    p.id = "cap" + i;
+    p.textContent = c.text;
+    capsEl.appendChild(p);
+    tl.fromTo(p, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" }, c.in)
+      .to(p, { opacity: 0, y: -8, duration: 0.22, ease: "power2.in" }, c.out);
+  });
+
+  // end card: build-in and a slow push on the lagoon
+  const e = T.scenes.find((s) => s.id === "sEnd").start;
+  tl.from("#sEnd .wordmark", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.15)
+    .from("#sEnd .live", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.35)
+    .from("#sEnd .tag", { y: 30, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 1.55)
+    .from("#sEnd .url", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 3.45)
+    .fromTo("#sEnd .bg", { scale: 1 }, { scale: 1.08, duration: T.duration - e, ease: "none" }, e);
+
+  // fade to the end, and pad the timeline to the full duration
+  tl.to({}, { duration: 0.01 }, T.duration - 0.01);
+
+  window.DURATION = T.duration;
+  window.seek = (t) => { tl.seek(t, false); applyAll(); return t; };
+  window.seek(0);
+</script>
+</body>
+</html>

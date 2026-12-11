@@ -1,0 +1,14 @@
+{
+  "note": "kolo-explainer-16x9.mp4: explainer.html re-timed to the voice. remap = [outputTime, sourceTime] keyframes for capture.mjs (REMAP env).",
+  "duration": 42.6,
+  "remap": [[0,0],[9.3,9.3],[12.1,10.0],[16.4,11.2],[18.6,12.8],[19.9,13.9],[25.0,18.7],[31.0,22.9],[32.9,24.8],[36.6,26.8],[38.2,28.4],[42.6,29.6]],
+  "voice": [
+    { "file": "expl-1.mp3", "at": 0.72 },
+    { "file": "expl-2.mp3", "at": 8.42 },
+    { "file": "expl-3.mp3", "at": 20.02 },
+    { "file": "expl-4.mp3", "at": 25.12 },
+    { "file": "expl-5.mp3", "at": 31.17 },
+    { "file": "expl-6.mp3", "at": 36.97 }
+  ],
+  "musicRise": 36.6
+}
