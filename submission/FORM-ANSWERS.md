@@ -10,7 +10,7 @@ Oyedare Temiloluwa Stephen   ← confirm
 [your email]
 
 **X Handle**
-[your personal handle, e.g. @yourname]. If the form only takes one, use the account that will post the submission.
+@koloonbase (the account that posts the submission). Mention your personal handle in "Why should we select you" or support notes if there's room.
 
 **Describe your project in 1-2 sentences**
 Kolo puts ajo/esusu (the rotating savings circles millions of Nigerians already use) onchain: friends save USDC together on Base, and on each member's turn the pot is paid out as tokenized US stocks issued by Coinbase. Between payouts, people save into stock goals with autosave, all from a passkey wallet with no seed phrase and no ETH to buy.
@@ -49,4 +49,4 @@ Yes (read https://www.base.org/stocksmaxxing/rules first)
 Tick it after reading. Note: Kolo is not available to US users (onboarding has an eligibility step), which matches "projects that enable trading for U.S. users are not in scope".
 
 ---
-Page 2 probably asks for the **X post link** with the demo video. Post the submission post first (`submission/X-PLAN.md` → "Submission post", with `app-walkthrough-16x9.mp4`), then paste its link.
+Page 2 probably asks for the **X post link** with the demo video. Post the submission post from @koloonbase first (`submission/X-PLAN.md` → "Submission post", with `kolo-walkthrough-16x9.mp4`), then paste its link.

@@ -1,7 +1,7 @@
 # Kolo on X: launch plan (Thu Dec 10 to Sat Dec 12, 2026)
 
 Two accounts:
-- **@Kolo** (new brand account, handle TBD): posts the launch, the explainers and the submission.
+- **@koloonbase** (Kolo's brand account): posts the launch, the explainers and the submission.
 - **You** (personal): the founder story. You quote-post or reply to Kolo's posts. This is where reach comes from at first.
 
 Voice: warm, a little Naija, plain English. No "returns / interest / earn / profit", no "own Apple", no implied endorsement. Only real numbers.
@@ -29,7 +29,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 
 ## Thu Dec 10, tonight: "it's live"
 
-**Kolo, launch post (pin it).** Attach `launch-card.png` or `teaser-9x16.mp4`.
+**@koloonbase, launch post (pin it).** Attach `launch-card.png` or `kolo-teaser-9x16.mp4`.
 > Ajo, but the pot pays out in US stocks.
 >
 > Save USDC with your people every week. When it's your turn, the pot lands in your wallet as tokenized NVDA, AAPL and more, on Base.
@@ -60,7 +60,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 >
 > So I made sure Kolo users never need ETH. You hold USDC, Kolo covers the network fee.
 
-**Midday, Kolo: how it works.** Attach `how-it-works-1..4.png` (4 images) or `explainer-16x9.mp4`.
+**Midday, Kolo: how it works.** Attach `how-it-works-1..4.png` (4 images) or `kolo-explainer-16x9.mp4`.
 > How a Kolo circle works:
 >
 > 1. Friends put in USDC every week
@@ -102,7 +102,7 @@ Voice: warm, a little Naija, plain English. No "returns / interest / earn / prof
 >
 > Every number is computed from onchain events. Public page below 👇
 
-**Submission post (Kolo, with `app-walkthrough-16x9.mp4`):** tag @buildonbase here.
+**Submission post (@koloonbase, with `kolo-walkthrough-16x9.mp4`):** tag @buildonbase here.
 > Kolo: your ajo, but the pot pays out in US stocks.
 >
 > Save USDC with your people; on your turn the pot arrives as tokenized NVDA, AAPL and more, on @buildonbase.
