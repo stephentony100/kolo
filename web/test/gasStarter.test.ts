@@ -27,7 +27,10 @@ test("agent answers map to phases", () => {
   assert.equal(phaseFromResponse(200, { status: "not_eligible", reason: "low_usdc" }), "not_eligible");
   assert.equal(phaseFromResponse(200, { status: "not_eligible", reason: "recently_sent" }), "not_eligible");
   assert.equal(phaseFromResponse(200, { status: "busy" }), "retry");
-  assert.equal(phaseFromResponse(200, { status: "unavailable", reason: "daily_cap" }), "error");
+  assert.equal(phaseFromResponse(200, { status: "not_eligible", reason: "unsupported_wallet" }), "not_eligible");
+  // Cap reached, switched off or executor reserve: quiet, no error-with-retry the user can't act on.
+  assert.equal(phaseFromResponse(200, { status: "unavailable", reason: "daily_cap" }), "not_eligible");
+  assert.equal(phaseFromResponse(200, { status: "unavailable", reason: "low_reserve" }), "not_eligible");
   assert.equal(phaseFromResponse(200, { status: "failed" }), "error");
   assert.equal(phaseFromResponse(429, { status: "rate_limited" }), "error");
   assert.equal(phaseFromResponse(404, { error: "not found" }), "error", "an agent without the endpoint");

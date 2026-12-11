@@ -31,12 +31,13 @@ export function phaseFromResponse(httpStatus: number, body: unknown): GasPhase |
       return "waiting";
     case "not_needed":
       return "ready";
-    case "not_eligible":
+    case "not_eligible": // low USDC, already sent recently, or a wallet that can't take a plain transfer
+    case "unavailable": // daily cap reached or switched off: nothing the user can do, so stay quiet
       return "not_eligible";
     case "busy":
       return "retry";
     default:
-      return "error"; // unavailable (daily cap, executor reserve), failed, or anything unexpected
+      return "error"; // failed, or anything unexpected
   }
 }
 
