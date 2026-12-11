@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.usekolo.xyz" }],
+      "destination": "https://usekolo.xyz/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "kolo-lake.vercel.app" }],
+      "destination": "https://usekolo.xyz/:path*",
+      "permanent": true
+    }
+  ]
+}
