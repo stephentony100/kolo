@@ -1,6 +1,6 @@
 // The scenes of app-walkthrough-16x9.mp4, run by screencast.mjs against the real app.
 // home / goal / circle: the local demo stack (web :3100 on a Base mainnet fork), signed in as dev 0.
-// mainnet: the first goal on the live app, kolo-lake.vercel.app/g/1.
+// mainnet: the first goal on the live app, usekolo.xyz/g/1.
 const FORK = "Shown on a Base mainnet fork";
 const q = (s) => JSON.stringify(s);
 // click the first visible element of `sel` whose text is exactly `text`
@@ -73,7 +73,7 @@ export const SCENES = {
   },
   mainnet: {
     async before({ goto, waitFor, js, sleep }) {
-      await goto("https://kolo-lake.vercel.app/g/1");
+      await goto("https://usekolo.xyz/g/1");
       await waitFor(has("0.008 of 0.1 NVDA"), 90000);
       await sleep(1500);
       await js(cap("And on Base mainnet: the first goal. $1 bought 0.008 NVDA.", "Live on Base mainnet"));

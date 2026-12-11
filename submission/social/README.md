@@ -51,7 +51,7 @@ All videos have captions burned in and work muted.
 
 - The walkthrough's Home, goal and circle scenes come from the local demo stack (a Base mainnet fork), so they carry the
   "Shown on a Base mainnet fork" label. No payout is shown in the walkthrough. The last app scene is the real mainnet goal
-  (kolo-lake.vercel.app/g/1, which shows the live reference-price value).
+  (usekolo.xyz/g/1, which shows the live reference-price value).
 - The circle page (`/c/[id]`) could not be recorded: on the local dev server it returned a 500 error (a Next.js worker
   error) during this session, so the circle is shown through the "Start a circle" screen and the phone mock on
   `launch-card.png`.
