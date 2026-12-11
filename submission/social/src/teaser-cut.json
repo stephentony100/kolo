@@ -1,0 +1,16 @@
+{
+  "note": "kolo-teaser-9x16.mp4: teaser.html re-timed to the music (115 BPM; scene changes on beats). remap = [outputTime, sourceTime] keyframes for capture.mjs (REMAP env); sfx times with src:true are timeline (source) times.",
+  "duration": 15.2,
+  "remap": [[0,0],[3.635,3.45],[7.287,7.3],[11.461,11.3],[15.2,14.6]],
+  "sfx": [
+    { "s": "whoosh", "at": 3.3, "src": true },
+    { "s": "coin", "at": 5.22, "src": true },
+    { "s": "coin", "at": 5.64, "src": true, "semis": 1.5 },
+    { "s": "coin", "at": 6.06, "src": true, "semis": 3 },
+    { "s": "coin", "at": 6.48, "src": true, "semis": 4.5 },
+    { "s": "chime", "at": 7.6, "src": true },
+    { "s": "glitter", "at": 8.5, "src": true },
+    { "s": "whoosh", "at": 11.1, "src": true, "db": -3 },
+    { "s": "sparkle", "at": 11.65, "src": true }
+  ]
+}

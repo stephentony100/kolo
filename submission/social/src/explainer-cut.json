@@ -1,0 +1,19 @@
+{
+  "note": "kolo-explainer-16x9.mp4: explainer.html re-timed to the music (115 BPM; each step lands on a beat, animations at 1x, holds stretched so every step stays up long enough to read). remap = [outputTime, sourceTime] keyframes for capture.mjs (REMAP env); sfx times with src:true are timeline (source) times.",
+  "duration": 34.94,
+  "remap": [[0,0],[2.714,3.0],[3.114,3.4],[7.214,7.5],[8.974,8.3],[9.374,8.7],[13.474,12.8],[15.757,13.9],[16.157,14.3],[17.757,15.9],[22.017,18.7],[22.417,19.1],[23.817,20.5],[27.755,22.9],[28.155,23.3],[29.655,24.8],[31.407,26.8],[31.807,27.2],[33.007,28.4],[34.94,29.6]],
+  "sfx": [
+    { "s": "whoosh", "at": 3.2, "src": true },
+    { "s": "coin", "at": 5.32, "src": true },
+    { "s": "coin", "at": 5.82, "src": true, "semis": 1.5 },
+    { "s": "coin", "at": 6.32, "src": true, "semis": 3 },
+    { "s": "coin", "at": 6.82, "src": true, "semis": 4.5 },
+    { "s": "whoosh", "at": 8.5, "src": true },
+    { "s": "tap", "at": 12.42, "src": true },
+    { "s": "chime", "at": 14.75, "src": true },
+    { "s": "whoosh", "at": 18.9, "src": true },
+    { "s": "whoosh", "at": 23.1, "src": true },
+    { "s": "glitter", "at": 23.95, "src": true, "db": -2 },
+    { "s": "sparkle", "at": 27.5, "src": true }
+  ]
+}

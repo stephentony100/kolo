@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds one voiced video from captured frames + a voice spec:
-#   bash build-voiced.sh <frames-dir> <spec.json|timeline.js> <out.mp4>
+# Builds one video from captured frames + its timing spec:
+#   bash build-video.sh <frames-dir> <spec.json|timeline.js> <out.mp4>
 # frames-dir holds f00000.jpg… at 30 fps (capture.mjs; teaser/explainer with REMAP from the spec's "remap").
-# The soundtrack comes from mix-audio.mjs (voice at -16 LUFS, Mixkit bed ducked under it).
+# The soundtrack comes from mix-audio.mjs (Mixkit music at -16 LUFS plus timed Mixkit sound effects).
 set -euo pipefail
 cd "$(dirname "$0")"
 frames=$1; spec=$2; out=$3

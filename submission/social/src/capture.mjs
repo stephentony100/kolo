@@ -2,7 +2,7 @@
 // timeline); this steps it at a fixed fps over the agent-browser session's CDP socket and saves one JPEG per frame.
 //   node capture.mjs <ws-browser-url> <url-substring> <out-dir> [fps=30] [from=0] [to=DURATION]
 // Optional REMAP env: a JSON list of [outputTime, sourceTime] keyframes (piecewise linear). The output runs from 0 to the
-// last outputTime and each frame shows the timeline at the mapped source time; that is how the voiced cuts re-time a
+// last outputTime and each frame shows the timeline at the mapped source time; that is how the music-timed cuts re-time a
 // scene (slow a calm stretch, hold an end card) without touching the animation. [from]/[to] are ignored with REMAP.
 // Then: ffmpeg -framerate 30 -i <out-dir>/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4
 import fs from "node:fs";

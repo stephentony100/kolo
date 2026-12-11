@@ -2,18 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kolo walkthrough v2 (voiced)</title>
+<title>Kolo walkthrough v2</title>
 <link rel="stylesheet" href="kolo.css">
 <script src="assets/gsap.min.js"></script>
 <script src="walkthrough-v2.timeline.js"></script>
 <style>
   /* kolo-walkthrough-16x9.mp4: hi-res stills of the real app (../work/stills, 1440-wide viewport at DPR 3, so
-     4320 px wide) moved by an eased camera, timed to the voice lines in walkthrough-v2.timeline.js. Captured frame by frame
-     with capture.mjs, then mixed with the voice and music by mix-audio.mjs. */
+     4320 px wide) moved by an eased camera, cut on the music's beats (walkthrough-v2.timeline.js). Captured frame by frame with
+     capture.mjs; mix-audio.mjs adds the music and sound effects (a click under every tap ripple). */
   body { width: 1920px; height: 1080px; background: #f5f6fa; }
   .v { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #f5f6fa; }
   .scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; background: #f5f6fa; }
-  .scene img.shot { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .scene .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .scene .cam img.shot { display: block; }
+  /* a tap: a soft ring and dot at still pixels, moving with the camera */
+  .tap { position: absolute; width: 0; height: 0; }
+  .tap i, .tap b { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; opacity: 0; }
+  .tap i { border: 9px solid rgb(52 66 180 / 0.85); }
+  .tap b { background: rgb(52 66 180 / 0.22); }
   #sLanding { background: #3b3f78; }
 
   /* provenance label, top centre */
@@ -46,11 +52,11 @@
 </head>
 <body>
 <div class="v">
-  <section class="scene" id="sLanding"><img class="shot" src="../work/stills/landing.png" alt=""></section>
-  <section class="scene" id="sHome"><img class="shot" src="../work/stills/home.png" alt=""></section>
-  <section class="scene" id="sGoal"><img class="shot" src="../work/stills/goal.png" alt=""></section>
-  <section class="scene" id="sCircle"><img class="shot" src="../work/stills/circle.png" alt=""></section>
-  <section class="scene" id="sMainnet"><img class="shot" src="../work/stills/mainnet.png" alt=""></section>
+  <section class="scene" id="sLanding"><div class="cam"><img class="shot" src="../work/stills/landing.png" alt=""></div></section>
+  <section class="scene" id="sHome"><div class="cam"><img class="shot" src="../work/stills/home.png" alt=""></div></section>
+  <section class="scene" id="sGoal"><div class="cam"><img class="shot" src="../work/stills/goal.png" alt=""></div></section>
+  <section class="scene" id="sCircle"><div class="cam"><img class="shot" src="../work/stills/circle.png" alt=""></div></section>
+  <section class="scene" id="sMainnet"><div class="cam"><img class="shot" src="../work/stills/mainnet.png" alt=""></div></section>
   <section class="scene" id="sEnd">
     <div class="bg"></div><div class="scrim"></div>
     <span class="wordmark">kolo<i></i></span>
@@ -65,7 +71,7 @@
 </div>
 
 <script>
-  // Timings live in walkthrough-v2.timeline.js, shared with mix-audio.mjs (which places the voice lines).
+  // Timings live in walkthrough-v2.timeline.js, shared with mix-audio.mjs (which places the sound effects).
   const T = TIMELINE;
   const W = 1920, H = 1080;
   const tl = gsap.timeline({ paused: true });
@@ -73,7 +79,7 @@
 
   // camera: show the still's rect (x, y, w, w*9/16) full frame
   const applyCam = (id) => {
-    const c = cams[id], img = document.querySelector(`#${id} img.shot`);
+    const c = cams[id], img = document.querySelector(`#${id} .cam`);
     if (!c || !img) return;
     const s = W / c.w;
     img.style.transform = `scale(${s}) translate(${-c.x}px, ${-c.y}px)`;
@@ -82,6 +88,18 @@
 
   for (const sc of T.scenes) {
     const el = "#" + sc.id;
+    for (const tp of sc.taps || []) {
+      const d = document.createElement("span");
+      d.className = "tap";
+      d.style.left = tp.x + "px";
+      d.style.top = tp.y + "px";
+      d.innerHTML = "<b></b><i></i>";
+      document.querySelector(`${el} .cam`).appendChild(d);
+      const t = sc.start + tp.t;
+      tl.fromTo(d.querySelector("b"), { scale: 0.3, opacity: 0 }, { scale: 0.9, opacity: 1, duration: 0.12, ease: "power2.out" }, t - 0.06)
+        .to(d.querySelector("b"), { scale: 1.1, opacity: 0, duration: 0.45, ease: "power1.out" }, t + 0.1)
+        .fromTo(d.querySelector("i"), { scale: 0.4, opacity: 0.9 }, { scale: 1.7, opacity: 0, duration: 0.6, ease: "power2.out" }, t);
+    }
     if (sc.cam) {
       cams[sc.id] = { ...sc.cam[0].r };
       for (const k of sc.cam.slice(1)) {
@@ -131,8 +149,8 @@
   const e = T.scenes.find((s) => s.id === "sEnd").start;
   tl.from("#sEnd .wordmark", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.15)
     .from("#sEnd .live", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.35)
-    .from("#sEnd .tag", { y: 30, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 1.55)
-    .from("#sEnd .url", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 3.45)
+    .from("#sEnd .tag", { y: 30, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.6)
+    .from("#sEnd .url", { y: 40, opacity: 0, duration: 0.6, ease: "power3.out" }, e + 0.85)
     .fromTo("#sEnd .bg", { scale: 1 }, { scale: 1.08, duration: T.duration - e, ease: "none" }, e);
 
   // fade to the end, and pad the timeline to the full duration
