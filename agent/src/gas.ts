@@ -14,6 +14,8 @@ export type GasRules = {
   dailyCap: number;
   /** The executor keeps at least this much ETH for payouts and autosaves (wei). */
   reserveWei: bigint;
+  /** A recipient whose transfer needs more gas than this (an expensive fallback) is refused. */
+  maxGas: bigint;
 };
 
 export type GasFacts = {
@@ -23,6 +25,8 @@ export type GasFacts = {
   executorWei?: bigint;
   /** Worst-case fee for the starter transaction itself (wei). */
   feeWei?: bigint;
+  /** Estimated gas for the transfer; null when the recipient rejects it outright. Undefined in the pre-check. */
+  gas?: bigint | null;
   lastSentAt?: number;
   sentLast24h: number;
   now: number;
@@ -31,7 +35,7 @@ export type GasFacts = {
 export type GasDecision =
   | { status: "send" }
   | { status: "not_needed" }
-  | { status: "not_eligible"; reason: "low_usdc" | "recently_sent" }
+  | { status: "not_eligible"; reason: "low_usdc" | "recently_sent" | "unsupported_wallet" }
   | { status: "unavailable"; reason: "daily_cap" | "low_reserve" };
 
 /** Whether to send a starter. Order matters: per-address reasons first, then the limits that protect the executor. */
@@ -39,6 +43,7 @@ export function decideGasStarter(f: GasFacts, r: GasRules): GasDecision {
   if (f.eth >= r.thresholdWei) return { status: "not_needed" };
   if (f.usdc < r.minUsdc) return { status: "not_eligible", reason: "low_usdc" };
   if (f.lastSentAt !== undefined && f.now - f.lastSentAt < r.cooldownS) return { status: "not_eligible", reason: "recently_sent" };
+  if (f.gas === null || (f.gas !== undefined && f.gas > r.maxGas)) return { status: "not_eligible", reason: "unsupported_wallet" };
   if (f.sentLast24h >= r.dailyCap) return { status: "unavailable", reason: "daily_cap" };
   if (f.executorWei !== undefined && f.executorWei - r.amountWei - (f.feeWei ?? 0n) < r.reserveWei) {
     return { status: "unavailable", reason: "low_reserve" };
@@ -98,6 +103,37 @@ export function recordGasStarter(g: GasLedger, address: string, tx: string, wei:
   g.recent = g.recent.filter((t) => now - t < DAY);
   const keep = Math.max(cooldownS, DAY);
   for (const [k, t] of Object.entries(g.last)) if (now - t >= keep) delete g.last[k];
+}
+
+/**
+ * Undoes a starter whose transaction reverted (no ETH moved), so the user isn't locked out for the whole cooldown.
+ * The send time stays in `recent`: the fee was still paid, and the daily cap bounds spending.
+ */
+export function forgetGasStarter(g: GasLedger, address: string, tx: string) {
+  const a = address.toLowerCase();
+  const i = g.log.findIndex((x) => x.tx === tx && x.address === a);
+  if (i < 0) return;
+  const [entry] = g.log.splice(i, 1);
+  if (g.last[a] === entry.at) delete g.last[a];
+  g.total = Math.max(0, g.total - 1);
+  const w = BigInt(g.totalWei) - BigInt(entry.wei);
+  g.totalWei = (w < 0n ? 0n : w).toString();
+}
+
+/**
+ * Rate-limit key for an IP. IPv6 is keyed by its /64 (one household or server usually owns a whole /64);
+ * IPv4-mapped IPv6 ("::ffff:1.2.3.4") is treated as the IPv4 address.
+ */
+export function ipKey(ip: string): string {
+  const v = ip.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  if (!v.includes(":")) return v;
+  const [head, tail] = v.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail !== undefined && tail !== "" ? tail.split(":") : [];
+  const groups = v.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return groups.slice(0, 4).map((x) => (x || "0").replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 /** Fixed-window-per-key rate limit (e.g. requests per IP per hour). In memory: a restart resets it. */

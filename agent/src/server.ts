@@ -5,7 +5,7 @@ import type { PushSub, State } from "./store.ts";
 import { formatEther } from "viem";
 import { isStale, type Health } from "./alerts.ts";
 import { log } from "./log.ts";
-import { RateLimiter, sentLast24h } from "./gas.ts";
+import { RateLimiter, ipKey, sentLast24h } from "./gas.ts";
 import type { GasStarter } from "./starter.ts";
 
 const MAX_BODY = 8_192;
@@ -138,7 +138,7 @@ export function startServer(getState: () => State, save: () => void, getHealth: 
       if (req.method === "POST" && url.pathname === "/gas/request") {
         // A few cents of ETH so a new user's smart wallet can pay network fees while the paymaster is off.
         if (!gasStarter) return json(res, 404, { error: "not found" });
-        if (!gasLimiter.hit(clientIp(req), Date.now())) return json(res, 429, { status: "rate_limited" });
+        if (!gasLimiter.hit(ipKey(clientIp(req)), Date.now())) return json(res, 429, { status: "rate_limited" });
         let body: Record<string, unknown> | null;
         try {
           body = await readJson(req);

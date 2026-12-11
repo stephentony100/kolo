@@ -4,6 +4,8 @@ import {
   DAY,
   RateLimiter,
   decideGasStarter,
+  forgetGasStarter,
+  ipKey,
   emptyGas,
   lastSentAt,
   normalizeGas,
@@ -22,6 +24,7 @@ const R: GasRules = {
   cooldownS: 7 * DAY,
   dailyCap: 30,
   reserveWei: 2_000_000_000_000_000n,
+  maxGas: 100_000n,
 };
 const NOW = 1_800_000_000;
 const ok: GasFacts = { usdc: 5_000_000n, eth: 0n, executorWei: 10n ** 17n, feeWei: 1_000_000_000n, sentLast24h: 0, now: NOW };
@@ -152,4 +155,41 @@ test("a refused starter (reserve) raises an operator alert", () => {
   const a = evaluate({ ...h, gasStarterLowReserve: 2_000_000_000_000_000n }, {}, 0, T, O);
   assert.equal(a[0].key, "gas-starter-reserve");
   assert.match(a[0].text, /0\.002 ETH/);
+});
+
+test("recipient gas: up to maxGas is fine, more (or a rejected transfer) is an unsupported wallet", () => {
+  assert.deepEqual(decideGasStarter({ ...ok, gas: 100_000n }, R), { status: "send" });
+  assert.deepEqual(decideGasStarter({ ...ok, gas: 100_001n }, R), { status: "not_eligible", reason: "unsupported_wallet" });
+  assert.deepEqual(decideGasStarter({ ...ok, gas: null }, R), { status: "not_eligible", reason: "unsupported_wallet" });
+  // Checked before the global limits, after the per-address ones.
+  assert.deepEqual(decideGasStarter({ ...ok, gas: 500_000n, sentLast24h: 30 }, R).status, "not_eligible");
+  assert.deepEqual(decideGasStarter({ ...ok, gas: 500_000n, usdc: 0n }, R), { status: "not_eligible", reason: "low_usdc" });
+});
+
+test("a reverted starter is forgotten: no cooldown, totals undone, still counted toward the daily cap", () => {
+  const g = emptyGas();
+  const A = "0xAbC0000000000000000000000000000000000001";
+  recordGasStarter(g, "0xabc0000000000000000000000000000000000009", "0x09", R.amountWei, NOW - 5, R.cooldownS);
+  recordGasStarter(g, A, "0x01", R.amountWei, NOW, R.cooldownS);
+  forgetGasStarter(g, A, "0x01");
+  assert.equal(lastSentAt(g, A), undefined);
+  assert.equal(decideGasStarter({ ...ok, lastSentAt: lastSentAt(g, A), sentLast24h: sentLast24h(g, NOW) }, R).status, "send");
+  assert.equal(g.total, 1);
+  assert.equal(g.totalWei, R.amountWei.toString());
+  assert.deepEqual(g.log.map((x) => x.tx), ["0x09"]);
+  assert.equal(sentLast24h(g, NOW), 2);
+  forgetGasStarter(g, A, "0xnope"); // unknown tx: no-op
+  assert.equal(g.total, 1);
+});
+
+test("ipKey: IPv4 as is, IPv6 by /64, IPv4-mapped as IPv4", () => {
+  assert.equal(ipKey("1.2.3.4"), "1.2.3.4");
+  assert.equal(ipKey("::ffff:1.2.3.4"), "1.2.3.4");
+  assert.equal(ipKey("2001:db8:85a3:0042:1000:8a2e:370:7334"), "2001:db8:85a3:42::/64");
+  assert.equal(ipKey("2001:DB8:85a3:42::1"), "2001:db8:85a3:42::/64");
+  assert.equal(ipKey("2001:db8:85a3:42:ffff::9"), "2001:db8:85a3:42::/64", "same /64, different host");
+  assert.equal(ipKey("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(ipKey("[2001:db8:1:2::1]"), "2001:db8:1:2::/64");
+  assert.equal(ipKey("fe80::1%eth0"), "fe80:0:0:0::/64");
+  assert.equal(ipKey("::1"), "0:0:0:0::/64");
 });

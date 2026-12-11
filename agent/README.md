@@ -43,8 +43,8 @@ node src/main.ts                         # mainnet, needs .env (see .env.example
 Stopgap while the CDP paymaster is off: a signed-in user who holds at least `GAS_STARTER_MIN_USDC` and less than
 `GAS_STARTER_THRESHOLD_WEI` of ETH gets `GAS_STARTER_WEI` from the executor, at most once per
 `GAS_STARTER_COOLDOWN_S` per address and `GAS_STARTER_DAILY_CAP` per 24 h overall, and never if the executor would
-drop below `GAS_STARTER_RESERVE_WEI` (that raises an operator alert). `GAS_STARTER_IP_LIMIT` requests per IP per
-hour. Answers: `sent` (with `tx`), `pending`, `not_needed`, `not_eligible` (`low_usdc`, `recently_sent`),
+drop below `GAS_STARTER_RESERVE_WEI` (at least `LOW_GAS_WEI`; refusing raises an operator alert), and never to a
+recipient whose transfer needs over 100k gas. `GAS_STARTER_IP_LIMIT` requests per IP (IPv6: per /64) per hour. Answers: `sent` (with `tx`), `pending`, `not_needed`, `not_eligible` (`low_usdc`, `recently_sent`, `unsupported_wallet`),
 `unavailable` (`daily_cap`, `low_reserve`), `busy`, `failed`; 400 on a bad address, 429 when rate limited.
 `GAS_STARTER_DAILY_CAP=0` turns it off. Totals are in `/stats` under `gasStarters`.
 

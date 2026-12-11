@@ -16,7 +16,10 @@ Object.assign(process.env, {
   PORT: "0",
   WEB_ORIGIN: "https://kolo.test",
   GAS_STARTER_IP_LIMIT: "6",
+  GAS_STARTER_WEI: "", // empty: the default, not 0
+  GAS_STARTER_RESERVE_WEI: "5", // below LOW_GAS_WEI: clamped up to it
 });
+const { config, wei } = await import("../src/config.ts");
 const { loadState, saveState } = await import("../src/store.ts");
 const { startServer } = await import("../src/server.ts");
 const { emptyGas, recordGasStarter } = await import("../src/gas.ts");
@@ -25,6 +28,20 @@ type GasResult = import("../src/starter.ts").GasResult;
 after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 const FILE = path.join(dataDir, "state.json");
 const ALICE = "0xabcdef0000000000000000000000000000000001";
+
+test("wei settings: empty uses the default, junk throws, the reserve never drops below the low-gas level", () => {
+  assert.equal(config.gasStarter.amountWei, 50_000_000_000_000n);
+  assert.equal(config.gasStarter.reserveWei, config.lowGasWei);
+  assert.equal(config.gasStarter.maxGas, 100_000n);
+  process.env.KOLO_TEST_WEI = " 42 ";
+  assert.equal(wei("KOLO_TEST_WEI", 1n), 42n);
+  for (const junk of ["0x10", "1e18", "-5", "12 # note", "abc", "1.5"]) {
+    process.env.KOLO_TEST_WEI = junk;
+    assert.throws(() => wei("KOLO_TEST_WEI", 1n), /whole number/, junk);
+  }
+  delete process.env.KOLO_TEST_WEI;
+  assert.equal(wei("KOLO_TEST_WEI", 7n), 7n);
+});
 
 test("a current (v2) state file written before the gas starter loads with an empty ledger, and round-trips", () => {
   const s = loadState();
@@ -102,6 +119,12 @@ test("POST /gas/request: validates input, never 500s, rate limits per IP, report
   for (let i = 0; i < 7; i++) ip3.push((await post(JSON.stringify({ address: ALICE }), "3.3.3.3")).status);
   assert.deepEqual(ip3, [200, 200, 200, 200, 200, 200, 429]);
   assert.equal((await post(JSON.stringify({ address: ALICE }), "4.4.4.4")).status, 200, "another IP is unaffected");
+
+  // IPv6 is limited per /64: rotating the host part doesn't get around it.
+  const v6 = [];
+  for (let i = 0; i < 7; i++) v6.push((await post(JSON.stringify({ address: ALICE }), `2001:db8:1:2::${i + 1}`)).status);
+  assert.deepEqual(v6, [200, 200, 200, 200, 200, 200, 429]);
+  assert.equal((await post(JSON.stringify({ address: ALICE }), "2001:db8:1:3::1")).status, 200, "another /64");
 
   const pre = await fetch(base + "/gas/request", { method: "OPTIONS" });
   assert.equal(pre.status, 204);

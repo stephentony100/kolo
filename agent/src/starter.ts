@@ -1,10 +1,10 @@
 // Gas starter, onchain side: reads the facts, asks gas.ts, sends the ETH from the executor. Stopgap while the CDP
 // paymaster is off: the web app asks once per session for a signed-in user who holds USDC but no ETH.
-import { erc20Abi, formatEther, type Address, type Hex } from "viem";
+import { erc20Abi, formatEther, keccak256, type Address, type Hex } from "viem";
 import { BASE_MAINNET } from "../../shared/src/addresses.ts";
 import { config } from "./config.ts";
 import { dataSuffix, executorAddress, publicClient, walletClient } from "./chain.ts";
-import { decideGasStarter, lastSentAt, recordGasStarter, sentLast24h, type GasDecision, type GasRules } from "./gas.ts";
+import { decideGasStarter, forgetGasStarter, lastSentAt, recordGasStarter, sentLast24h, type GasDecision, type GasRules } from "./gas.ts";
 import { executorLock } from "./lock.ts";
 import type { State } from "./store.ts";
 import { log } from "./log.ts";
@@ -43,6 +43,74 @@ export function createGasStarter(opts: {
     return { usdc, eth, lastSentAt: lastSentAt(g, address), sentLast24h: sentLast24h(g, now), now };
   }
 
+  /** Runs under the executor lock: re-check, sign, record, then broadcast. */
+  async function sendLocked(address: Address, a: string): Promise<GasResult> {
+    // Re-check inside the lock: another request (or a keeper transaction) may have changed things.
+    const f = await facts(address);
+    // ERC-8021 suffix on a plain transfer: an address with no code ignores calldata, and Coinbase Smart Wallet's
+    // payable fallback accepts it. If the recipient would reject calldata (estimate reverts), send it bare; if it
+    // rejects the transfer outright, refuse (gas: null).
+    let data: Hex | undefined = dataSuffix;
+    let gas: bigint | null;
+    try {
+      gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei, data });
+    } catch {
+      data = undefined;
+      gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei }).catch(() => null);
+    }
+    const [executorWei, fees] = await Promise.all([
+      publicClient.getBalance({ address: executorAddress, blockTag: "pending" }),
+      publicClient.estimateFeesPerGas(),
+    ]);
+    const d = decideGasStarter({ ...f, gas, executorWei, feeWei: (gas ?? 0n) * (fees.maxFeePerGas ?? 0n) }, rules);
+    if (d.status !== "send") {
+      if (d.status === "unavailable" && d.reason === "low_reserve") {
+        log("gas", `starter for ${a} refused: executor has ${formatEther(executorWei)} ETH, reserve is ${formatEther(rules.reserveWei)}`);
+        opts.onLowReserve(executorWei);
+      }
+      if (d.status === "not_eligible" && d.reason === "unsupported_wallet") log("gas", `starter for ${a} refused: transfer gas ${gas ?? "reverts"}`);
+      return d;
+    }
+
+    // Sign first and record the hash before anything is broadcast: if the broadcast throws (or the process dies)
+    // after reaching the network, the ledger already has it, so a retry can never send twice. Nothing is recorded
+    // if preparing or signing fails, because nothing left the agent.
+    const request = await walletClient.prepareTransactionRequest({
+      to: address,
+      value: rules.amountWei,
+      gas: (gas! * 120n) / 100n,
+      data,
+    } as never);
+    const raw = await walletClient.signTransaction(request as never);
+    const hash = keccak256(raw);
+    const state = opts.getState();
+    recordGasStarter(state.gas, a, hash, rules.amountWei, f.now, rules.cooldownS);
+    opts.save();
+    try {
+      await walletClient.sendRawTransaction({ serializedTransaction: raw });
+    } catch (e) {
+      // May or may not have reached the network: keep the record (the cooldown is the safe side).
+      log("gas", `starter for ${a} broadcast error (${hash}), kept as sent: ${firstLine(e)}`);
+      return { status: "failed" };
+    }
+    try {
+      const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 120_000 });
+      if (receipt.status !== "success") {
+        // Reverted: no ETH moved, so don't lock the user out for the whole cooldown.
+        forgetGasStarter(opts.getState().gas, a, hash);
+        opts.save();
+        log("gas", `starter for ${a} reverted (${hash}), cleared from the ledger`);
+        return { status: "failed" };
+      }
+    } catch (e) {
+      log("gas", `starter for ${a} has no receipt yet (${hash}): ${firstLine(e)}`);
+      return { status: "pending", tx: hash };
+    }
+    log("gas", `sent ${formatEther(rules.amountWei)} ETH to ${a}${data ? "" : " (no suffix)"} (${hash})`);
+    opts.onSent();
+    return { status: "sent", tx: hash };
+  }
+
   return async function request(address) {
     const a = address.toLowerCase();
     if (inFlight.has(a) || executorLock.pending >= MAX_QUEUE) return { status: "busy" };
@@ -51,59 +119,18 @@ export function createGasStarter(opts: {
       // Cheap pre-check before queueing on the executor: most requests stop here.
       const pre = decideGasStarter(await facts(address), rules);
       if (pre.status !== "send") return pre;
-
-      return await executorLock.run(async (): Promise<GasResult> => {
-        // Re-check inside the lock: another request (or a keeper transaction) may have changed things.
-        const f = await facts(address);
-        // ERC-8021 suffix on a plain transfer: an address with no code ignores calldata, and Coinbase Smart Wallet's
-        // payable fallback accepts it. If the recipient would reject calldata (estimate reverts), send it bare.
-        let withSuffix = true;
-        let gas: bigint;
-        try {
-          gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei, data: dataSuffix });
-        } catch {
-          withSuffix = false;
-          gas = await publicClient.estimateGas({ account: executorAddress, to: address, value: rules.amountWei });
-        }
-        const [executorWei, fees] = await Promise.all([publicClient.getBalance({ address: executorAddress }), publicClient.estimateFeesPerGas()]);
-        const d = decideGasStarter({ ...f, executorWei, feeWei: gas * (fees.maxFeePerGas ?? 0n) }, rules);
-        if (d.status !== "send") {
-          if (d.status === "unavailable" && d.reason === "low_reserve") {
-            log("gas", `starter for ${a} refused: executor has ${formatEther(executorWei)} ETH, reserve is ${formatEther(rules.reserveWei)}`);
-            opts.onLowReserve(executorWei);
-          }
-          return d;
-        }
-
-        const hash = await walletClient.sendTransaction({
-          to: address,
-          value: rules.amountWei,
-          gas: (gas * 120n) / 100n,
-          ...(withSuffix ? {} : { dataSuffix: "0x" }),
-        } as never);
-        // Record before waiting, so a slow receipt can never lead to a second send to the same address.
-        const state = opts.getState();
-        recordGasStarter(state.gas, a, hash, rules.amountWei, f.now, rules.cooldownS);
-        opts.save();
-        try {
-          const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 120_000 });
-          if (receipt.status !== "success") {
-            log("gas", `starter for ${a} reverted (${hash})`);
-            return { status: "failed" };
-          }
-        } catch (e) {
-          log("gas", `starter for ${a} has no receipt yet (${hash}): ${(e as Error).message.split("\n")[0]}`);
-          return { status: "pending", tx: hash };
-        }
-        log("gas", `sent ${formatEther(rules.amountWei)} ETH to ${a}${withSuffix ? "" : " (no suffix)"} (${hash})`);
-        opts.onSent();
-        return { status: "sent", tx: hash };
-      });
+      // Checked again right before queueing (no await in between): the pre-check above awaited.
+      if (executorLock.pending >= MAX_QUEUE) return { status: "busy" };
+      return await executorLock.run(() => sendLocked(address, a));
     } catch (e) {
-      log("gas", `starter for ${a}: error: ${(e as Error).message.split("\n")[0]}`);
+      log("gas", `starter for ${a}: error: ${firstLine(e)}`);
       return { status: "failed" };
     } finally {
       inFlight.delete(a);
     }
   };
+}
+
+function firstLine(e: unknown): string {
+  return String((e as Error)?.message ?? e).split("\n")[0];
 }

@@ -42,8 +42,18 @@ function count(name: string, fallback: number): number {
   return n;
 }
 
+/** A non-negative integer amount (wei, USDC units) from the environment. Empty uses the default; junk throws
+ * (BigInt("") is 0n, which would silently zero a reserve). */
+export function wei(name: string, fallback: bigint): bigint {
+  const v = process.env[name]?.trim();
+  if (v === undefined || v === "") return fallback;
+  if (!/^\d+$/.test(v)) throw new Error(`${name} must be a whole number of wei, got "${v}"`);
+  return BigInt(v);
+}
+
 const l = LOCAL ? local() : undefined;
 const m = LOCAL ? undefined : mainnet();
+const lowGasWei = wei("LOW_GAS_WEI", 1_000_000_000_000_000n); // 0.001 ETH
 
 export const config = {
   local: LOCAL,
@@ -66,20 +76,23 @@ export const config = {
   /** Operator alerts (low gas, failing or stuck agent). Slack- or Discord-style incoming webhook. */
   alertWebhook: process.env.ALERT_WEBHOOK_URL,
   /** Warn when the executor holds less than this (wei). A payout costs roughly 0.00001-0.0001 ETH on Base. */
-  lowGasWei: BigInt(process.env.LOW_GAS_WEI ?? "1000000000000000"), // 0.001 ETH
+  lowGasWei,
   /**
    * Gas starter (POST /gas/request): while the paymaster is off, the executor sends new users a few cents of ETH
    * so their smart wallet can pay its own network fees. Set GAS_STARTER_DAILY_CAP=0 to switch it off.
    */
   gasStarter: {
-    amountWei: BigInt(process.env.GAS_STARTER_WEI ?? "50000000000000"), // 0.00005 ETH
-    minUsdc: BigInt(process.env.GAS_STARTER_MIN_USDC ?? "1000000"), // $1
-    thresholdWei: BigInt(process.env.GAS_STARTER_THRESHOLD_WEI ?? "10000000000000"), // 0.00001 ETH
+    amountWei: wei("GAS_STARTER_WEI", 50_000_000_000_000n), // 0.00005 ETH
+    minUsdc: wei("GAS_STARTER_MIN_USDC", 1_000_000n), // $1
+    thresholdWei: wei("GAS_STARTER_THRESHOLD_WEI", 10_000_000_000_000n), // 0.00001 ETH
     cooldownS: count("GAS_STARTER_COOLDOWN_S", 7 * 86400),
     dailyCap: count("GAS_STARTER_DAILY_CAP", 30),
-    reserveWei: BigInt(process.env.GAS_STARTER_RESERVE_WEI ?? "2000000000000000"), // 0.002 ETH
-    /** Requests per IP per hour (any outcome). */
-    perIpPerHour: count("GAS_STARTER_IP_LIMIT", 10),
+    /** Never below the low-gas alert level: starters must not eat the money payouts and autosaves run on. */
+    reserveWei: max(wei("GAS_STARTER_RESERVE_WEI", 2_000_000_000_000_000n), lowGasWei), // 0.002 ETH
+    /** A plain transfer is ~21k gas (~27k into a smart wallet); more means an expensive fallback. */
+    maxGas: 100_000n,
+    /** Requests per IP (IPv6: per /64) per hour, any outcome. */
+    perIpPerHour: count("GAS_STARTER_IP_LIMIT", 30),
   },
   /** Quote haircut applied to Aero quotes before they become minOuts. */
   quoteHaircutBps: 10n,
@@ -88,3 +101,7 @@ export const config = {
 };
 
 export type Config = typeof config;
+
+function max(a: bigint, b: bigint): bigint {
+  return a > b ? a : b;
+}
