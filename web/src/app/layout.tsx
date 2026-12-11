@@ -17,6 +17,22 @@ export const metadata: Metadata = {
     "Savings circles (ajo, esusu) and personal goals that buy tokenized US stocks on Base. Stocks can go down as well as up.",
   applicationName: APP_NAME,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  // Link previews on X, WhatsApp and Telegram.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_ORIGIN ?? "https://usekolo.xyz"),
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME}: your ajo, but the pot pays out in US stocks`,
+    description: "Save USDC with your people on Base. On your turn, the pot arrives as tokenized US stocks issued by Coinbase.",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Kolo is live on Base: your ajo, but the pot pays out in US stocks." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@koloonbase",
+    title: `${APP_NAME}: your ajo, but the pot pays out in US stocks`,
+    description: "Save USDC with your people on Base. On your turn, the pot arrives as tokenized US stocks issued by Coinbase.",
+    images: ["/og.jpg"],
+  },
 };
 
 export const viewport: Viewport = {

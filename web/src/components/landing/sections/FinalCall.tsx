@@ -48,6 +48,10 @@ export function Footer() {
             <Link href="/stats" className="text-ink underline underline-offset-4">
               Kolo in numbers
             </Link>
+            <span aria-hidden> · </span>
+            <a href="https://x.com/koloonbase" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">
+              @koloonbase on X
+            </a>
           </p>
         </div>
       </Container>
